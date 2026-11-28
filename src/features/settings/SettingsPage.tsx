@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { format } from 'date-fns';
-import { Save, UserPlus, Shield, Clock } from 'lucide-react';
+import { Save, UserPlus, Shield, Clock, Stethoscope } from 'lucide-react';
 import { useClinic } from '../../context/ClinicContext';
 import { Avatar } from '../../components/ui/Avatar';
 import { Modal } from '../../components/ui/Modal';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Card, CardHeader } from '../../components/ui/Card';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Doctor, StaffRole } from '../../types/clinic';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -110,288 +114,292 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl">
-      <div>
-        <h1 className="text-xl font-semibold text-[#172B27]">
-          Clinic settings & access
-        </h1>
-        <p className="text-xs sm:text-sm text-[#84938D]">
-          Manage Northfield Family Clinic profile, doctor schedules, staff roles, and audit logs
-        </p>
-      </div>
+    <div className="space-y-5 max-w-6xl">
+      <PageHeader
+        title="Clinic Settings & Access"
+        subtitle="Manage Northfield Family Clinic profile, provider schedules, staff roles, and security audit logs"
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Clinic Profile */}
-        <form
-          onSubmit={handleSaveSettings}
-          className="lg:col-span-2 bg-white rounded-2xl border border-[#E2EAE5] p-6 space-y-5"
-        >
-          <h2 className="text-sm font-semibold text-[#172B27]">
-            Clinic profile & scheduling defaults
-          </h2>
+        <Card className="lg:col-span-2">
+          <CardHeader
+            title="Clinic profile & scheduling defaults"
+            subtitle="Core clinic contact details and portal booking confirmation policy"
+          />
+          <form onSubmit={handleSaveSettings} className="p-5 sm:p-6 space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
+                  Clinic name
+                </label>
+                <input
+                  type="text"
+                  disabled={!isAdmin}
+                  value={form.clinicName}
+                  onChange={(e) => setForm({ ...form, clinicName: e.target.value })}
+                  className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] disabled:bg-[#EFF6F1]"
+                />
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
+                  Reception email
+                </label>
+                <input
+                  type="email"
+                  disabled={!isAdmin}
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] disabled:bg-[#EFF6F1]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
+                  Main phone line
+                </label>
+                <input
+                  type="text"
+                  disabled={!isAdmin}
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] tabular-nums disabled:bg-[#EFF6F1]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
+                  Clinic address
+                </label>
+                <input
+                  type="text"
+                  disabled={!isAdmin}
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] disabled:bg-[#EFF6F1]"
+                />
+              </div>
+            </div>
+
             <div>
-              <label className="block text-xs font-medium text-[#172B27] mb-1.5">
-                Clinic name
+              <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
+                Opening hours
               </label>
               <input
                 type="text"
                 disabled={!isAdmin}
-                value={form.clinicName}
-                onChange={(e) => setForm({ ...form, clinicName: e.target.value })}
-                className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] disabled:bg-[#F3F7F4] focus:outline-none focus:border-[#0B6657]"
+                value={form.openingHours}
+                onChange={(e) => setForm({ ...form, openingHours: e.target.value })}
+                className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] disabled:bg-[#EFF6F1]"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-[#172B27] mb-1.5">
-                Reception email
+            <div className="pt-4 border-t border-[#E3EBE5] space-y-3">
+              <h3 className="text-xs font-semibold text-[#82918A]">
+                Workflow preferences
+              </h3>
+
+              <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
+                <div>
+                  <p className="text-xs font-medium text-[#1C302B]">
+                    24-hour pre-visit check-in flag
+                  </p>
+                  <p className="text-[11px] text-[#82918A]">
+                    Highlight unconfirmed appointments 24h prior to visit
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  disabled={!isAdmin}
+                  checked={form.autoReminder24h}
+                  onChange={(e) =>
+                    setForm({ ...form, autoReminder24h: e.target.checked })
+                  }
+                  className="w-4 h-4 accent-[#073C35]"
+                />
               </label>
-              <input
-                type="email"
-                disabled={!isAdmin}
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] disabled:bg-[#F3F7F4] focus:outline-none focus:border-[#0B6657]"
-              />
-            </div>
 
-            <div>
-              <label className="block text-xs font-medium text-[#172B27] mb-1.5">
-                Main phone line
+              <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
+                <div>
+                  <p className="text-xs font-medium text-[#1C302B]">
+                    Same-day arrival prompt
+                  </p>
+                  <p className="text-[11px] text-[#82918A]">
+                    Track reminder timestamps on today's expected queue
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  disabled={!isAdmin}
+                  checked={form.autoReminder2h}
+                  onChange={(e) =>
+                    setForm({ ...form, autoReminder2h: e.target.checked })
+                  }
+                  className="w-4 h-4 accent-[#073C35]"
+                />
               </label>
-              <input
-                type="text"
-                disabled={!isAdmin}
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] tabular-nums disabled:bg-[#F3F7F4] focus:outline-none focus:border-[#0B6657]"
-              />
-            </div>
 
-            <div>
-              <label className="block text-xs font-medium text-[#172B27] mb-1.5">
-                Clinic address
+              <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
+                <div>
+                  <p className="text-xs font-medium text-[#1C302B]">
+                    Require clinic approval for patient portal bookings
+                  </p>
+                  <p className="text-[11px] text-[#82918A]">
+                    When enabled, self-booked patient requests start as SCHEDULED until staff confirm; otherwise CONFIRMED immediately
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  disabled={!isAdmin}
+                  checked={form.requirePatientBookingApproval ?? true}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      requirePatientBookingApproval: e.target.checked,
+                    })
+                  }
+                  className="w-4 h-4 accent-[#073C35]"
+                />
               </label>
-              <input
-                type="text"
-                disabled={!isAdmin}
-                value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
-                className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] disabled:bg-[#F3F7F4] focus:outline-none focus:border-[#0B6657]"
-              />
             </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
-              Opening hours
-            </label>
-            <input
-              type="text"
-              disabled={!isAdmin}
-              value={form.openingHours}
-              onChange={(e) => setForm({ ...form, openingHours: e.target.value })}
-              className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] disabled:bg-[#F3F7F4] focus:outline-none focus:border-[#0B6657]"
-            />
-          </div>
-
-          <div className="pt-4 border-t border-[#E2EAE5] space-y-3">
-            <h3 className="text-xs font-semibold text-[#84938D]">
-              Workflow preferences
-            </h3>
-
-            <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
-              <div>
-                <p className="text-xs font-medium text-[#172B27]">
-                  24-hour pre-visit check-in flag
-                </p>
-                <p className="text-[11px] text-[#84938D]">
-                  Highlight unconfirmed appointments 24h prior to visit
-                </p>
+            {isAdmin && (
+              <div className="flex justify-end pt-3 border-t border-[#E3EBE5]">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium transition-colors cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  Save settings
+                </button>
               </div>
-              <input
-                type="checkbox"
-                disabled={!isAdmin}
-                checked={form.autoReminder24h}
-                onChange={(e) =>
-                  setForm({ ...form, autoReminder24h: e.target.checked })
-                }
-                className="w-4 h-4 accent-[#073C35]"
-              />
-            </label>
-
-            <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
-              <div>
-                <p className="text-xs font-medium text-[#172B27]">
-                  Same-day arrival prompt
-                </p>
-                <p className="text-[11px] text-[#84938D]">
-                  Track reminder timestamps on today’s expected queue
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                disabled={!isAdmin}
-                checked={form.autoReminder2h}
-                onChange={(e) =>
-                  setForm({ ...form, autoReminder2h: e.target.checked })
-                }
-                className="w-4 h-4 accent-[#073C35]"
-              />
-            </label>
-
-            <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
-              <div>
-                <p className="text-xs font-medium text-[#172B27]">
-                  Require clinic approval for patient portal bookings
-                </p>
-                <p className="text-[11px] text-[#84938D]">
-                  When enabled, self-booked patient requests start as SCHEDULED until staff confirm; otherwise CONFIRMED immediately
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                disabled={!isAdmin}
-                checked={form.requirePatientBookingApproval ?? true}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    requirePatientBookingApproval: e.target.checked,
-                  })
-                }
-                className="w-4 h-4 accent-[#073C35]"
-              />
-            </label>
-          </div>
-
-          {isAdmin && (
-            <div className="flex justify-end pt-3 border-t border-[#E2EAE5]">
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium transition-colors cursor-pointer"
-              >
-                <Save className="w-3.5 h-3.5" />
-                Save settings
-              </button>
-            </div>
-          )}
-        </form>
+            )}
+          </form>
+        </Card>
 
         {/* Providers & Working Hours */}
-        <div className="bg-white rounded-2xl border border-[#E2EAE5] p-6 space-y-4 self-start">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-[#172B27]">
-                Doctors & availability
-              </h2>
-              <p className="text-xs text-[#84938D]">Duty status & working hours</p>
-            </div>
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setDocModalOpen(true)}
-                className="px-2.5 py-1.5 rounded-lg bg-[#EAF4EF] hover:bg-[#DCECE4] text-[#073C35] text-xs font-medium cursor-pointer"
-              >
-                + Doctor
-              </button>
+        <Card className="self-start">
+          <CardHeader
+            title="Doctors & availability"
+            subtitle="Duty status & working hours"
+            action={
+              isAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => setDocModalOpen(true)}
+                  className="px-2.5 py-1.5 rounded-xl bg-[#DDF3E6] hover:bg-[#cbead7] text-[#073C35] text-xs font-semibold cursor-pointer transition-colors"
+                >
+                  + Doctor
+                </button>
+              ) : undefined
+            }
+          />
+          <div className="p-5">
+            {doctors.length === 0 ? (
+              <EmptyState
+                compact
+                icon={Stethoscope}
+                title="No doctors registered"
+                description="Add a clinic physician to enable scheduling and lab requests."
+              />
+            ) : (
+              <div className="divide-y divide-[#E3EBE5]">
+                {doctors.map((doc) => {
+                  const canEditDoc =
+                    isAdmin ||
+                    (authUser?.role === 'DOCTOR' && authUser.doctorId === doc.id);
+                  return (
+                    <div key={doc.id} className="py-3 first:pt-0 last:pb-0 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Avatar
+                            name={doc.name}
+                            src={doc.avatarUrl ?? undefined}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-[#1C302B] truncate">
+                              {doc.name}
+                            </p>
+                            <p className="text-[11px] text-[#82918A] truncate">
+                              {doc.specialty} · {doc.room}
+                            </p>
+                          </div>
+                        </div>
+                        {canEditDoc && (
+                          <button
+                            type="button"
+                            onClick={() => toggleDoctorAvailability(doc.id)}
+                            className="cursor-pointer shrink-0"
+                          >
+                            <StatusBadge
+                              label={doc.availableToday ? 'On duty' : 'Off today'}
+                              tone={doc.availableToday ? 'success' : 'neutral'}
+                            />
+                          </button>
+                        )}
+                      </div>
+                      {canEditDoc && (
+                        <button
+                          type="button"
+                          onClick={() => openWorkingHours(doc)}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0B6657] hover:underline cursor-pointer"
+                        >
+                          <Clock className="w-3 h-3" />
+                          Manage working hours
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
-
-          <div className="divide-y divide-[#E2EAE5]">
-            {doctors.map((doc) => {
-              const canEditDoc =
-                isAdmin ||
-                (authUser?.role === 'DOCTOR' && authUser.doctorId === doc.id);
-              return (
-                <div key={doc.id} className="py-3 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Avatar
-                        name={doc.name}
-                        src={doc.avatarUrl ?? undefined}
-                        size="sm"
-                      />
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#172B27] truncate">
-                          {doc.name}
-                        </p>
-                        <p className="text-[11px] text-[#84938D] truncate">
-                          {doc.specialty} · {doc.room}
-                        </p>
-                      </div>
-                    </div>
-                    {canEditDoc && (
-                      <button
-                        type="button"
-                        onClick={() => toggleDoctorAvailability(doc.id)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-                          doc.availableToday
-                            ? 'bg-[#EAF4EF] text-[#073C35]'
-                            : 'bg-[#F3F7F4] text-[#84938D]'
-                        }`}
-                      >
-                        {doc.availableToday ? 'On duty' : 'Off today'}
-                      </button>
-                    )}
-                  </div>
-                  {canEditDoc && (
-                    <button
-                      type="button"
-                      onClick={() => openWorkingHours(doc)}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0B6657] hover:underline cursor-pointer"
-                    >
-                      <Clock className="w-3 h-3" />
-                      Manage working hours
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        </Card>
       </div>
 
       {/* Admin-only Staff & RBAC Directory + Audit Log */}
       {isAdmin && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Staff Registration & Access Control */}
-          <div className="bg-white rounded-2xl border border-[#E2EAE5] p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold text-[#172B27] flex items-center gap-1.5">
-                  <Shield className="w-4 h-4 text-[#0B6657]" />
-                  Staff accounts & roles
-                </h2>
-                <p className="text-xs text-[#84938D]">
-                  Admin-controlled accounts for Staff, Lab Technicians, Doctors, and Patients
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setStaffModalOpen(true)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium cursor-pointer"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                Register user
-              </button>
-            </div>
-
-            <div className="divide-y divide-[#E2EAE5]">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <Card>
+            <CardHeader
+              title="Staff accounts & roles"
+              subtitle="Admin-controlled RBAC accounts for Staff, Lab Techs, Doctors, and Patients"
+              action={
+                <button
+                  type="button"
+                  onClick={() => setStaffModalOpen(true)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium cursor-pointer"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  Register user
+                </button>
+              }
+            />
+            <div className="p-5 divide-y divide-[#E3EBE5]">
               {staffAccounts.map((acc) => (
                 <div
                   key={acc.id}
-                  className="py-3 flex items-center justify-between gap-3 text-xs"
+                  className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-xs"
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold text-[#172B27] truncate">
-                      {acc.name}{' '}
-                      <span className="font-medium text-[#0B6657]">
-                        · {acc.role.replace(/_/g, ' ')}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold text-[#1C302B] truncate">
+                        {acc.name}
                       </span>
-                    </p>
-                    <p className="text-[#84938D] truncate">
+                      <StatusBadge
+                        label={acc.role.replace(/_/g, ' ')}
+                        tone={
+                          acc.role === 'ADMIN'
+                            ? 'info'
+                            : acc.role === 'PATIENT'
+                            ? 'warning'
+                            : 'success'
+                        }
+                      />
+                    </div>
+                    <p className="text-[#82918A] truncate mt-0.5">
                       {acc.email}
                       {acc.patientName ? ` · Chart: ${acc.patientName}` : ''}
                     </p>
@@ -400,49 +408,55 @@ export function SettingsPage() {
                     <button
                       type="button"
                       onClick={() => toggleStaffActive(acc.id, !acc.active)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer shrink-0 ${
-                        acc.active
-                          ? 'bg-[#EAF4EF] text-[#073C35]'
-                          : 'bg-red-50 text-red-700'
-                      }`}
+                      className="cursor-pointer shrink-0"
                     >
-                      {acc.active ? 'Active' : 'Suspended'}
+                      <StatusBadge
+                        label={acc.active ? 'Active' : 'Suspended'}
+                        tone={acc.active ? 'success' : 'danger'}
+                      />
                     </button>
                   )}
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
 
-          {/* Security & Operations Audit Log */}
-          <div className="bg-white rounded-2xl border border-[#E2EAE5] p-6 space-y-4">
-            <div>
-              <h2 className="text-sm font-semibold text-[#172B27]">
-                Audit trail
-              </h2>
-              <p className="text-xs text-[#84938D]">
-                Recent authenticated clinic mutations & role actions
-              </p>
-            </div>
-
-            <div className="max-h-72 overflow-y-auto divide-y divide-[#E2EAE5]">
-              {auditLogs.map((log) => (
-                <div key={log.id} className="py-2.5 text-xs space-y-0.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#172B27]">
-                      {log.action}
-                    </span>
-                    <span className="text-[11px] text-[#84938D] tabular-nums">
-                      {format(new Date(log.createdAt), 'MMM d, HH:mm')}
-                    </span>
+          <Card>
+            <CardHeader
+              title="Security & audit trail"
+              subtitle="Recent authenticated clinic mutations & role actions"
+              action={<Shield className="w-4 h-4 text-[#0B6657]" />}
+            />
+            <div className="p-5 max-h-80 overflow-y-auto divide-y divide-[#E3EBE5]">
+              {auditLogs.length === 0 ? (
+                <EmptyState
+                  compact
+                  icon={Shield}
+                  title="No audit events yet"
+                  description="Authenticated staff and portal actions are logged automatically."
+                />
+              ) : (
+                auditLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="py-2.5 first:pt-0 last:pb-0 text-xs space-y-0.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[#1C302B]">
+                        {log.action}
+                      </span>
+                      <span className="text-[11px] text-[#82918A] tabular-nums">
+                        {format(new Date(log.createdAt), 'MMM d, HH:mm')}
+                      </span>
+                    </div>
+                    <p className="text-[#82918A] truncate">
+                      {log.actorEmail} ({log.actorRole}) · {log.details || log.entityType}
+                    </p>
                   </div>
-                  <p className="text-[#84938D] truncate">
-                    {log.actorEmail} ({log.actorRole}) · {log.details || log.entityType}
-                  </p>
-                </div>
-              ))}
+                ))
+              )}
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
@@ -450,13 +464,13 @@ export function SettingsPage() {
       <Modal
         open={staffModalOpen}
         onClose={() => setStaffModalOpen(false)}
-        title="Register staff user"
+        title="Register user account"
         subtitle="Admin-controlled RBAC user creation"
         maxWidthClass="max-w-md"
       >
         <form onSubmit={handleCreateStaff} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Full name
             </label>
             <input
@@ -465,12 +479,12 @@ export function SettingsPage() {
               value={staffName}
               onChange={(e) => setStaffName(e.target.value)}
               placeholder="e.g. Jordan Reyes"
-              className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+              className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B]"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
-              Staff email
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
+              Email address
             </label>
             <input
               type="email"
@@ -478,18 +492,18 @@ export function SettingsPage() {
               value={staffEmail}
               onChange={(e) => setStaffEmail(e.target.value)}
               placeholder="jordan@northfieldclinic.org"
-              className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+              className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B]"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+              <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
                 Role
               </label>
               <select
                 value={staffRole}
                 onChange={(e) => setStaffRole(e.target.value as StaffRole)}
-                className="w-full rounded-xl border border-[#E2EAE5] bg-white px-3 py-2 text-sm text-[#172B27]"
+                className="cf-input w-full rounded-xl border border-[#E3EBE5] bg-white px-3 py-2 text-sm text-[#1C302B]"
               >
                 <option value="RECEPTIONIST">RECEPTIONIST</option>
                 <option value="DOCTOR">DOCTOR</option>
@@ -499,7 +513,7 @@ export function SettingsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+              <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
                 Password (min 8 chars)
               </label>
               <input
@@ -508,40 +522,40 @@ export function SettingsPage() {
                 minLength={8}
                 value={staffPassword}
                 onChange={(e) => setStaffPassword(e.target.value)}
-                className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27]"
+                className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B]"
               />
             </div>
           </div>
           {staffRole === 'DOCTOR' && (
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+                <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
                   Specialty
                 </label>
                 <input
                   type="text"
                   value={staffSpecialty}
                   onChange={(e) => setStaffSpecialty(e.target.value)}
-                  className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27]"
+                  className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+                <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
                   Room / Suite
                 </label>
                 <input
                   type="text"
                   value={staffRoom}
                   onChange={(e) => setStaffRoom(e.target.value)}
-                  className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27]"
+                  className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B]"
                 />
               </div>
             </div>
           )}
           {staffRole === 'PATIENT' && (
-            <div className="space-y-3 bg-[#F3F7F4] border border-[#E2EAE5] rounded-xl p-3">
+            <div className="space-y-3 bg-[#EFF6F1] border border-[#E3EBE5] rounded-xl p-3">
               <div>
-                <label className="block text-xs font-medium text-[#172B27] mb-1">
+                <label className="block text-xs font-medium text-[#1C302B] mb-1">
                   Link to existing patient chart (optional)
                 </label>
                 <select
@@ -555,7 +569,7 @@ export function SettingsPage() {
                       setStaffEmail(found.email);
                     }
                   }}
-                  className="w-full rounded-lg border border-[#E2EAE5] bg-white px-2.5 py-1.5 text-xs"
+                  className="cf-input w-full rounded-lg border border-[#E3EBE5] bg-white px-2.5 py-1.5 text-xs"
                 >
                   <option value="">Create new patient record automatically</option>
                   {patients
@@ -570,7 +584,7 @@ export function SettingsPage() {
               {!linkPatientId && (
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-medium text-[#172B27] mb-1">
+                    <label className="block text-[11px] font-medium text-[#1C302B] mb-1">
                       Phone number
                     </label>
                     <input
@@ -578,18 +592,18 @@ export function SettingsPage() {
                       value={patientPhone}
                       onChange={(e) => setPatientPhone(e.target.value)}
                       placeholder="+1 (555) 000-0000"
-                      className="w-full rounded-lg border border-[#E2EAE5] bg-white px-2.5 py-1.5 text-xs"
+                      className="cf-input w-full rounded-lg border border-[#E3EBE5] bg-white px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#172B27] mb-1">
+                    <label className="block text-[11px] font-medium text-[#1C302B] mb-1">
                       Date of birth
                     </label>
                     <input
                       type="date"
                       value={patientDob}
                       onChange={(e) => setPatientDob(e.target.value)}
-                      className="w-full rounded-lg border border-[#E2EAE5] bg-white px-2.5 py-1.5 text-xs"
+                      className="cf-input w-full rounded-lg border border-[#E3EBE5] bg-white px-2.5 py-1.5 text-xs"
                     />
                   </div>
                 </div>
@@ -600,13 +614,13 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => setStaffModalOpen(false)}
-              className="px-4 py-2 rounded-xl border border-[#E2EAE5] text-xs font-medium cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-[#E3EBE5] text-xs font-medium cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-[#073C35] text-white text-xs font-medium cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium cursor-pointer"
             >
               Create account
             </button>
@@ -623,7 +637,7 @@ export function SettingsPage() {
       >
         <form onSubmit={handleCreateDoctor} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Provider name
             </label>
             <input
@@ -632,12 +646,12 @@ export function SettingsPage() {
               value={docName}
               onChange={(e) => setDocName(e.target.value)}
               placeholder="e.g. Dr. Clara Gomez"
-              className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27]"
+              className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B]"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+              <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
                 Specialty
               </label>
               <input
@@ -645,11 +659,11 @@ export function SettingsPage() {
                 required
                 value={docSpecialty}
                 onChange={(e) => setDocSpecialty(e.target.value)}
-                className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27]"
+                className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+              <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
                 Room
               </label>
               <input
@@ -657,12 +671,12 @@ export function SettingsPage() {
                 required
                 value={docRoom}
                 onChange={(e) => setDocRoom(e.target.value)}
-                className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27]"
+                className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B]"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Daily slot capacity
             </label>
             <input
@@ -671,20 +685,20 @@ export function SettingsPage() {
               max={40}
               value={docCapacity}
               onChange={(e) => setDocCapacity(Number(e.target.value))}
-              className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] tabular-nums"
+              className="cf-input w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] tabular-nums"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setDocModalOpen(false)}
-              className="px-4 py-2 rounded-xl border border-[#E2EAE5] text-xs font-medium cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-[#E3EBE5] text-xs font-medium cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-[#073C35] text-white text-xs font-medium cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium cursor-pointer"
             >
               Add provider
             </button>
@@ -704,9 +718,9 @@ export function SettingsPage() {
           {scheduleDraft.map((row, idx) => (
             <div
               key={row.dayOfWeek}
-              className="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-[#E2EAE5] last:border-0"
+              className="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-[#E3EBE5] last:border-0"
             >
-              <label className="flex items-center gap-2 w-20 font-medium text-[#172B27]">
+              <label className="flex items-center gap-2 w-20 font-medium text-[#1C302B]">
                 <input
                   type="checkbox"
                   checked={row.isActive}
@@ -730,9 +744,9 @@ export function SettingsPage() {
                     next[idx] = { ...row, startTime: e.target.value };
                     setScheduleDraft(next);
                   }}
-                  className="rounded-lg border border-[#E2EAE5] px-2 py-1 text-xs disabled:opacity-45"
+                  className="cf-input rounded-lg border border-[#E3EBE5] px-2 py-1 text-xs disabled:opacity-45"
                 />
-                <span className="text-[#84938D]">–</span>
+                <span className="text-[#82918A]">–</span>
                 <input
                   type="time"
                   disabled={!row.isActive}
@@ -742,7 +756,7 @@ export function SettingsPage() {
                     next[idx] = { ...row, endTime: e.target.value };
                     setScheduleDraft(next);
                   }}
-                  className="rounded-lg border border-[#E2EAE5] px-2 py-1 text-xs disabled:opacity-45"
+                  className="cf-input rounded-lg border border-[#E3EBE5] px-2 py-1 text-xs disabled:opacity-45"
                 />
               </div>
             </div>
@@ -752,7 +766,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => setScheduleDoc(null)}
-              className="px-4 py-2 rounded-xl border border-[#E2EAE5] text-xs font-medium cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-[#E3EBE5] text-xs font-medium cursor-pointer"
             >
               Cancel
             </button>
@@ -764,7 +778,7 @@ export function SettingsPage() {
                 }
                 setScheduleDoc(null);
               }}
-              className="px-4 py-2 rounded-xl bg-[#073C35] text-white text-xs font-medium cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium cursor-pointer"
             >
               Save hours
             </button>

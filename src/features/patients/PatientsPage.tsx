@@ -7,13 +7,32 @@ import {
   Edit3,
   Archive,
   MessageSquare,
+  Users,
 } from 'lucide-react';
 import { useClinic } from '../../context/ClinicContext';
 import { Patient, PatientStatus } from '../../types/clinic';
 import { Avatar } from '../../components/ui/Avatar';
 import { Modal } from '../../components/ui/Modal';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Card } from '../../components/ui/Card';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { BadgeTone, StatusBadge } from '../../components/ui/StatusBadge';
 
 type SortField = 'name' | 'lastAppointment' | 'assignedDoctorId' | 'status';
+
+function patientStatusTone(status: PatientStatus): BadgeTone {
+  switch (status) {
+    case 'Active':
+      return 'success';
+    case 'New':
+      return 'info';
+    case 'Follow-up':
+      return 'warning';
+    case 'Archived':
+    default:
+      return 'neutral';
+  }
+}
 
 export function PatientsPage() {
   const {
@@ -90,30 +109,26 @@ export function PatientsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-[#172B27]">Patients</h1>
-          <p className="text-xs sm:text-sm text-[#84938D]">
-            {patients.length} patient records persisted at Northfield Family Clinic
-          </p>
-        </div>
-
-        {canManagePatients && (
-          <button
-            type="button"
-            onClick={() => openPatientModal({ mode: 'create' })}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs sm:text-sm font-medium transition-colors self-start sm:self-auto cursor-pointer"
-          >
-            <UserPlus className="w-4 h-4" />
-            Add patient
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Patients"
+        subtitle={`${patients.length} registered patient records at Northfield Family Clinic`}
+        actions={
+          canManagePatients ? (
+            <button
+              type="button"
+              onClick={() => openPatientModal({ mode: 'create' })}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              Add patient
+            </button>
+          ) : undefined
+        }
+      />
 
       {/* Search & Filters */}
-      <div className="bg-white rounded-2xl border border-[#E2EAE5] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F3F7F4] rounded-xl self-start">
+      <Card padding="sm" className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EFF6F1] rounded-xl self-start">
           {(['all', 'Active', 'New', 'Follow-up', 'Archived'] as const).map(
             (st) => (
               <button
@@ -123,10 +138,10 @@ export function PatientsPage() {
                   setStatusFilter(st);
                   setPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   statusFilter === st
-                    ? 'bg-white text-[#172B27] shadow-2xs'
-                    : 'text-[#84938D] hover:text-[#172B27]'
+                    ? 'bg-white text-[#1C302B] shadow-2xs'
+                    : 'text-[#82918A] hover:text-[#1C302B]'
                 }`}
               >
                 {st === 'all' ? 'All patients' : st}
@@ -137,7 +152,7 @@ export function PatientsPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#84938D] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#82918A] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
@@ -146,7 +161,7 @@ export function PatientsPage() {
                 setPage(1);
               }}
               placeholder="Search name, phone, email..."
-              className="pl-8 pr-3 py-2 rounded-xl border border-[#E2EAE5] text-xs text-[#172B27] focus:outline-none focus:border-[#0B6657] w-60"
+              className="pl-8 pr-3 py-2 rounded-xl border border-[#E3EBE5] text-xs text-[#1C302B] placeholder:text-[#82918A] focus:outline-none focus:border-[#0B6657] w-60"
             />
           </div>
 
@@ -157,7 +172,7 @@ export function PatientsPage() {
               setPage(1);
             }}
             aria-label="Filter patients by doctor"
-            className="px-3 py-2 rounded-xl border border-[#E2EAE5] bg-white text-xs text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+            className="px-3 py-2 rounded-xl border border-[#E3EBE5] bg-white text-xs text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
           >
             <option value="all">All doctors</option>
             {doctors.map((d) => (
@@ -167,30 +182,39 @@ export function PatientsPage() {
             ))}
           </select>
         </div>
-      </div>
+      </Card>
 
       {/* Patient Directory Table */}
-      <div className="bg-white rounded-2xl border border-[#E2EAE5] overflow-hidden">
+      <Card className="overflow-hidden">
         {paginatedPatients.length === 0 ? (
-          <div className="p-12 text-center">
-            <p className="text-sm font-medium text-[#172B27]">
-              No matching patient records
-            </p>
-            <p className="text-xs text-[#84938D] mt-1">
-              Clear your search filter or add a new patient.
-            </p>
-          </div>
+          <EmptyState
+            icon={Users}
+            title="No matching patient records"
+            description="Clear your search filter or register a new patient chart."
+            action={
+              canManagePatients ? (
+                <button
+                  type="button"
+                  onClick={() => openPatientModal({ mode: 'create' })}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium cursor-pointer"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  Add patient
+                </button>
+              ) : undefined
+            }
+          />
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#E2EAE5] bg-[#F3F7F4]/60 text-[11px] font-semibold text-[#84938D]">
+                  <tr className="border-b border-[#E3EBE5] bg-[#EFF6F1]/70 text-[11px] font-semibold text-[#82918A]">
                     <th className="py-3 px-4 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => toggleSort('name')}
-                        className="inline-flex items-center gap-1 hover:text-[#172B27] cursor-pointer"
+                        className="inline-flex items-center gap-1 hover:text-[#1C302B] cursor-pointer"
                       >
                         Patient name
                         <ArrowUpDown className="w-3 h-3" />
@@ -202,9 +226,9 @@ export function PatientsPage() {
                       <button
                         type="button"
                         onClick={() => toggleSort('lastAppointment')}
-                        className="inline-flex items-center gap-1 hover:text-[#172B27] cursor-pointer"
+                        className="inline-flex items-center gap-1 hover:text-[#1C302B] cursor-pointer"
                       >
-                        Last appointment
+                        Last visit
                         <ArrowUpDown className="w-3 h-3" />
                       </button>
                     </th>
@@ -212,7 +236,7 @@ export function PatientsPage() {
                       <button
                         type="button"
                         onClick={() => toggleSort('assignedDoctorId')}
-                        className="inline-flex items-center gap-1 hover:text-[#172B27] cursor-pointer"
+                        className="inline-flex items-center gap-1 hover:text-[#1C302B] cursor-pointer"
                       >
                         Assigned doctor
                         <ArrowUpDown className="w-3 h-3" />
@@ -222,33 +246,25 @@ export function PatientsPage() {
                       <button
                         type="button"
                         onClick={() => toggleSort('status')}
-                        className="inline-flex items-center gap-1 hover:text-[#172B27] cursor-pointer"
+                        className="inline-flex items-center gap-1 hover:text-[#1C302B] cursor-pointer"
                       >
-                        Patient status
+                        Status
                         <ArrowUpDown className="w-3 h-3" />
                       </button>
                     </th>
                     <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2EAE5] text-xs">
+                <tbody className="divide-y divide-[#E3EBE5] text-xs">
                   {paginatedPatients.map((p) => {
                     const doc = p.assignedDoctorId
                       ? getDoctorById(p.assignedDoctorId)
                       : undefined;
-                    const statusColor =
-                      p.status === 'Active'
-                        ? 'text-[#0B6657]'
-                        : p.status === 'New'
-                        ? 'text-[#20B875]'
-                        : p.status === 'Follow-up'
-                        ? 'text-amber-700'
-                        : 'text-[#84938D]';
 
                     return (
                       <tr
                         key={p.id}
-                        className="hover:bg-[#F3F7F4]/50 transition-colors"
+                        className="hover:bg-[#EFF6F1]/45 transition-colors"
                       >
                         <td className="py-3 px-4 whitespace-nowrap">
                           <button
@@ -258,31 +274,32 @@ export function PatientsPage() {
                           >
                             <Avatar name={p.name} bgColor={p.avatarColor} size="sm" />
                             <div>
-                              <p className="font-semibold text-[#172B27] group-hover:text-[#0B6657] transition-colors">
+                              <p className="font-semibold text-[#1C302B] group-hover:text-[#0B6657] transition-colors">
                                 {p.name}
                               </p>
-                              <p className="text-[11px] text-[#84938D]">
+                              <p className="text-[11px] text-[#82918A]">
                                 {p.insuranceProvider}
                               </p>
                             </div>
                           </button>
                         </td>
-                        <td className="py-3 px-4 whitespace-nowrap tabular-nums text-[#172B27]">
+                        <td className="py-3 px-4 whitespace-nowrap tabular-nums text-[#1C302B]">
                           {p.phone}
                         </td>
-                        <td className="py-3 px-4 whitespace-nowrap text-[#84938D]">
+                        <td className="py-3 px-4 whitespace-nowrap text-[#82918A]">
                           {p.email}
                         </td>
-                        <td className="py-3 px-4 whitespace-nowrap tabular-nums text-[#172B27]">
+                        <td className="py-3 px-4 whitespace-nowrap tabular-nums text-[#1C302B]">
                           {p.lastAppointment}
                         </td>
-                        <td className="py-3 px-4 whitespace-nowrap text-[#172B27]">
+                        <td className="py-3 px-4 whitespace-nowrap text-[#1C302B]">
                           {doc?.name ?? '—'}
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <span className={`font-medium ${statusColor}`}>
-                            {p.status}
-                          </span>
+                          <StatusBadge
+                            label={p.status}
+                            tone={patientStatusTone(p.status)}
+                          />
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
                           <div className="flex items-center justify-end gap-1">
@@ -291,7 +308,7 @@ export function PatientsPage() {
                               onClick={() => setProfilePatientId(p.id)}
                               title="View patient profile"
                               aria-label={`View ${p.name}`}
-                              className="p-1.5 rounded-lg border border-[#E2EAE5] text-[#172B27] hover:bg-[#EAF4EF] hover:text-[#073C35] transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg border border-[#E3EBE5] text-[#1C302B] hover:bg-[#DDF3E6] hover:text-[#073C35] transition-colors cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
@@ -300,7 +317,7 @@ export function PatientsPage() {
                               onClick={() => openConversationForPatient(p.id)}
                               title="Internal clinic thread"
                               aria-label={`Message about ${p.name}`}
-                              className="p-1.5 rounded-lg border border-[#E2EAE5] text-[#0B6657] hover:bg-[#EAF4EF] transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg border border-[#E3EBE5] text-[#0B6657] hover:bg-[#DDF3E6] transition-colors cursor-pointer"
                             >
                               <MessageSquare className="w-3.5 h-3.5" />
                             </button>
@@ -313,7 +330,7 @@ export function PatientsPage() {
                                   }
                                   title="Edit patient"
                                   aria-label={`Edit ${p.name}`}
-                                  className="p-1.5 rounded-lg border border-[#E2EAE5] text-[#172B27] hover:bg-[#F3F7F4] transition-colors cursor-pointer"
+                                  className="p-1.5 rounded-lg border border-[#E3EBE5] text-[#1C302B] hover:bg-[#EFF6F1] transition-colors cursor-pointer"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
                                 </button>
@@ -323,7 +340,7 @@ export function PatientsPage() {
                                     onClick={() => setArchiveTarget(p)}
                                     title="Archive patient"
                                     aria-label={`Archive ${p.name}`}
-                                    className="p-1.5 rounded-lg border border-[#E2EAE5] text-[#84938D] hover:text-[#172B27] hover:bg-[#F3F7F4] transition-colors cursor-pointer"
+                                    className="p-1.5 rounded-lg border border-[#E3EBE5] text-[#82918A] hover:text-[#9F2D28] hover:bg-[#FCE6E5] transition-colors cursor-pointer"
                                   >
                                     <Archive className="w-3.5 h-3.5" />
                                   </button>
@@ -340,7 +357,7 @@ export function PatientsPage() {
             </div>
 
             {totalPages > 1 && (
-              <div className="px-4 py-3 border-t border-[#E2EAE5] flex items-center justify-between text-xs text-[#84938D]">
+              <div className="px-4 py-3 border-t border-[#E3EBE5] flex items-center justify-between text-xs text-[#82918A]">
                 <span className="tabular-nums">
                   Page {safePage} of {totalPages} · {filteredPatients.length} patients
                 </span>
@@ -349,7 +366,7 @@ export function PatientsPage() {
                     type="button"
                     disabled={safePage <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="px-3 py-1 rounded-lg border border-[#E2EAE5] disabled:opacity-45 text-[#172B27] cursor-pointer"
+                    className="px-3 py-1 rounded-lg border border-[#E3EBE5] disabled:opacity-45 text-[#1C302B] hover:bg-[#EFF6F1] cursor-pointer"
                   >
                     Previous
                   </button>
@@ -357,7 +374,7 @@ export function PatientsPage() {
                     type="button"
                     disabled={safePage >= totalPages}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="px-3 py-1 rounded-lg border border-[#E2EAE5] disabled:opacity-45 text-[#172B27] cursor-pointer"
+                    className="px-3 py-1 rounded-lg border border-[#E3EBE5] disabled:opacity-45 text-[#1C302B] hover:bg-[#EFF6F1] cursor-pointer"
                   >
                     Next
                   </button>
@@ -366,7 +383,7 @@ export function PatientsPage() {
             )}
           </>
         )}
-      </div>
+      </Card>
 
       {/* Soft Archive Confirmation Modal */}
       <Modal
@@ -376,14 +393,14 @@ export function PatientsPage() {
         subtitle={archiveTarget?.name}
         maxWidthClass="max-w-md"
       >
-        <p className="text-sm text-[#172B27]">
+        <p className="text-sm text-[#1C302B]">
           Archiving <span className="font-semibold">{archiveTarget?.name}</span> removes them from active booking queues while preserving medical visit history and audit logs.
         </p>
         <div className="flex items-center justify-end gap-2 mt-6">
           <button
             type="button"
             onClick={() => setArchiveTarget(null)}
-            className="px-4 py-2 rounded-xl border border-[#E2EAE5] text-xs font-medium text-[#172B27] hover:bg-[#F3F7F4] cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-[#E3EBE5] text-xs font-medium text-[#1C302B] hover:bg-[#EFF6F1] cursor-pointer"
           >
             Cancel
           </button>

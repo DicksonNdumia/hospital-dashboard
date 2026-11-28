@@ -40,27 +40,27 @@ export function Modal({
       }}
     >
       <div
-        className={`w-full ${maxWidthClass} bg-white rounded-2xl border border-[#E2EAE5] shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150`}
+        className={`w-full ${maxWidthClass} bg-white rounded-2xl border border-[#E3EBE5] shadow-[0_12px_32px_rgba(7,60,53,0.12)] overflow-hidden animate-in fade-in zoom-in-95 duration-150`}
       >
-        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-[#E2EAE5]">
+        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-[#E3EBE5]">
           <div>
-            <h2 id="modal-title" className="text-base font-semibold text-[#172B27]">
+            <h2 id="modal-title" className="font-display text-base font-semibold text-[#1C302B]">
               {title}
             </h2>
             {subtitle && (
-              <p className="text-xs text-[#84938D] mt-0.5">{subtitle}</p>
+              <p className="text-xs text-[#82918A] mt-0.5">{subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="p-1.5 rounded-lg text-[#84938D] hover:text-[#172B27] hover:bg-[#F3F7F4] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[#82918A] hover:text-[#1C302B] hover:bg-[#EFF6F1] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-6 max-h-[80vh] overflow-y-auto">{children}</div>
+        <div className="p-6 max-h-[82vh] overflow-y-auto">{children}</div>
       </div>
     </div>
   );

@@ -24,7 +24,7 @@ function ClinicShell() {
 
   if (authStatus === 'loading') {
     return (
-      <div className="min-h-screen bg-[#F3F7F4] flex items-center justify-center text-sm text-[#84938D]">
+      <div className="min-h-screen bg-[#EFF6F1] flex items-center justify-center text-sm text-[#82918A]">
         Loading Northfield Family Clinic...
       </div>
     );
@@ -85,7 +85,7 @@ function ClinicShell() {
   };
 
   return (
-    <div className="min-h-screen h-screen flex bg-[#F3F7F4] text-[#172B27] overflow-hidden">
+    <div className="min-h-screen h-screen flex bg-[#EFF6F1] text-[#1C302B] overflow-hidden">
       <Sidebar
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}

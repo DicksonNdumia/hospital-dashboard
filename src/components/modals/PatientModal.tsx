@@ -135,14 +135,14 @@ export function PatientModal() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Full name
             </label>
             <input
               type="text"
               {...register('name')}
               placeholder="e.g. Maya Lin"
-              className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
             />
             {errors.name && (
               <p className="text-xs text-red-600 mt-1">{errors.name.message}</p>
@@ -150,26 +150,26 @@ export function PatientModal() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Date of birth
             </label>
             <input
               type="date"
               {...register('dateOfBirth')}
-              className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] tabular-nums focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] tabular-nums focus:outline-none focus:border-[#0B6657]"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Phone number
             </label>
             <input
               type="text"
               {...register('phone')}
-              className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] tabular-nums focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] tabular-nums focus:outline-none focus:border-[#0B6657]"
             />
             {errors.phone && (
               <p className="text-xs text-red-600 mt-1">{errors.phone.message}</p>
@@ -177,14 +177,14 @@ export function PatientModal() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Email address
             </label>
             <input
               type="email"
               {...register('email')}
               placeholder="patient@example.com"
-              className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
             />
             {errors.email && (
               <p className="text-xs text-red-600 mt-1">{errors.email.message}</p>
@@ -194,12 +194,12 @@ export function PatientModal() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Assigned doctor
             </label>
             <select
               {...register('assignedDoctorId')}
-              className="w-full rounded-xl border border-[#E2EAE5] bg-white px-3 py-2 text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] bg-white px-3 py-2 text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
             >
               <option value="">Unassigned (optional)</option>
               {doctors.map((d) => (
@@ -216,12 +216,12 @@ export function PatientModal() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Patient status
             </label>
             <select
               {...register('status')}
-              className="w-full rounded-xl border border-[#E2EAE5] bg-white px-3 py-2 text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] bg-white px-3 py-2 text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
             >
               <option value="Active">Active</option>
               <option value="New">New</option>
@@ -233,56 +233,56 @@ export function PatientModal() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Insurance provider
             </label>
             <input
               type="text"
               {...register('insuranceProvider')}
-              className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Member ID
             </label>
             <input
               type="text"
               {...register('memberId')}
-              className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] font-mono focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] font-mono focus:outline-none focus:border-[#0B6657]"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+          <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
             Tags (comma separated)
           </label>
           <input
             type="text"
             {...register('tagsText')}
             placeholder="Morning preferred, Lab review"
-            className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+            className="w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+          <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
             Clinical & reception notes
           </label>
           <textarea
             rows={2}
             {...register('notes')}
-            className="w-full rounded-xl border border-[#E2EAE5] px-3 py-2 text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+            className="w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2EAE5]">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E3EBE5]">
           <button
             type="button"
             onClick={closePatientModal}
-            className="px-4 py-2 rounded-xl border border-[#E2EAE5] text-xs font-medium text-[#172B27] hover:bg-[#F3F7F4] transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-[#E3EBE5] text-xs font-medium text-[#1C302B] hover:bg-[#EFF6F1] transition-colors cursor-pointer"
           >
             Cancel
           </button>

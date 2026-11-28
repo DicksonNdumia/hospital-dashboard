@@ -168,12 +168,12 @@ export function AppointmentModal() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Patient
             </label>
             <select
               {...register('patientId')}
-              className="w-full rounded-xl border border-[#E2EAE5] bg-white px-3 py-2 text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] bg-white px-3 py-2 text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
             >
               {activePatients.length === 0 ? (
                 <option value="">No patients yet — add one in Patients</option>
@@ -191,12 +191,12 @@ export function AppointmentModal() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Assigned doctor
             </label>
             <select
               {...register('doctorId')}
-              className="w-full rounded-xl border border-[#E2EAE5] bg-white px-3 py-2 text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] bg-white px-3 py-2 text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
             >
               {doctors.length === 0 ? (
                 <option value="">No doctors yet — register one in Settings</option>
@@ -216,23 +216,23 @@ export function AppointmentModal() {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Date
             </label>
             <input
               type="date"
               {...register('date')}
-              className="w-full rounded-xl border border-[#E2EAE5] bg-white px-3 py-2 text-sm text-[#172B27] tabular-nums focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] bg-white px-3 py-2 text-sm text-[#1C302B] tabular-nums focus:outline-none focus:border-[#0B6657]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Time slot
             </label>
             <select
               {...register('time')}
-              className="w-full rounded-xl border border-[#E2EAE5] bg-white px-3 py-2 text-sm text-[#172B27] tabular-nums focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] bg-white px-3 py-2 text-sm text-[#1C302B] tabular-nums focus:outline-none focus:border-[#0B6657]"
             >
               {TIME_SLOTS.map((slot) => (
                 <option key={slot} value={slot}>
@@ -243,12 +243,12 @@ export function AppointmentModal() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Duration
             </label>
             <select
               {...register('durationMinutes')}
-              className="w-full rounded-xl border border-[#E2EAE5] bg-white px-3 py-2 text-sm text-[#172B27] tabular-nums focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] bg-white px-3 py-2 text-sm text-[#1C302B] tabular-nums focus:outline-none focus:border-[#0B6657]"
             >
               <option value={15}>15 min</option>
               <option value={20}>20 min</option>
@@ -261,12 +261,12 @@ export function AppointmentModal() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Appointment type
             </label>
             <select
               {...register('category')}
-              className="w-full rounded-xl border border-[#E2EAE5] bg-white px-3 py-2 text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] bg-white px-3 py-2 text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
             >
               {CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -277,12 +277,12 @@ export function AppointmentModal() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Status
             </label>
             <select
               {...register('status')}
-              className="w-full rounded-xl border border-[#E2EAE5] bg-white px-3 py-2 text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+              className="w-full rounded-xl border border-[#E3EBE5] bg-white px-3 py-2 text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
             >
               <option value="SCHEDULED">Scheduled</option>
               <option value="CONFIRMED">Confirmed</option>
@@ -294,18 +294,18 @@ export function AppointmentModal() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+          <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
             Visit notes
           </label>
           <textarea
             rows={2}
             {...register('notes')}
             placeholder="Reason for visit, prep instructions, or room preferences..."
-            className="w-full rounded-xl border border-[#E2EAE5] bg-white px-3 py-2 text-sm text-[#172B27] placeholder:text-[#84938D] focus:outline-none focus:border-[#0B6657]"
+            className="w-full rounded-xl border border-[#E3EBE5] bg-white px-3 py-2 text-sm text-[#1C302B] placeholder:text-[#82918A] focus:outline-none focus:border-[#0B6657]"
           />
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-[#E2EAE5]">
+        <div className="flex items-center justify-between pt-3 border-t border-[#E3EBE5]">
           {isEdit && appointmentModal?.appointment ? (
             <button
               type="button"
@@ -325,7 +325,7 @@ export function AppointmentModal() {
             <button
               type="button"
               onClick={closeAppointmentModal}
-              className="px-4 py-2 rounded-xl border border-[#E2EAE5] text-xs font-medium text-[#172B27] hover:bg-[#F3F7F4] transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-[#E3EBE5] text-xs font-medium text-[#1C302B] hover:bg-[#EFF6F1] transition-colors cursor-pointer"
             >
               Close
             </button>

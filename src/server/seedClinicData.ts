@@ -1,5 +1,30 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { prisma } from './db.ts';
 import { hashPassword } from './auth.ts';
+
+async function ensureSchemaTablesExist(): Promise<void> {
+  const existing = await prisma.$queryRaw<Array<{ name: string }>>`
+    SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'Role' LIMIT 1
+  `;
+  if (existing.length > 0) {
+    return;
+  }
+
+  const localPrismaBin = path.resolve(process.cwd(), 'node_modules/.bin/prisma');
+  const cmd = fs.existsSync(localPrismaBin) ? localPrismaBin : 'npx';
+  const args =
+    cmd === 'npx'
+      ? ['prisma', 'db', 'push', '--skip-generate']
+      : ['db', 'push', '--skip-generate'];
+
+  execFileSync(cmd, args, {
+    cwd: process.cwd(),
+    env: process.env,
+    stdio: 'pipe',
+  });
+}
 
 export const DEFAULT_ADMIN_PROFILE = {
   name: 'Dickson Ndumia',
@@ -93,6 +118,8 @@ const STANDARD_LAB_TESTS = [
 ];
 
 export async function ensureSeeded(): Promise<void> {
+  await ensureSchemaTablesExist();
+
   for (const role of SYSTEM_ROLES) {
     await prisma.role.upsert({
       where: { name: role.name },

@@ -74,15 +74,15 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F7F4] flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-md bg-white rounded-2xl border border-[#E2EAE5] shadow-sm overflow-hidden">
-        <div className="bg-[#073C35] text-white px-6 py-6">
+    <div className="min-h-screen bg-[#EFF6F1] flex items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-md bg-white rounded-2xl border border-[#E3EBE5] shadow-[0_8px_24px_rgba(7,60,53,0.06)] overflow-hidden">
+        <div className="bg-[#073C35] text-white px-6 py-5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#0B6657] flex items-center justify-center shrink-0">
               <HeartPulse className="w-5 h-5 text-[#20B875]" />
             </div>
             <div>
-              <h1 className="text-lg font-semibold tracking-tight">
+              <h1 className="font-display text-lg font-semibold tracking-tight">
                 Northfield Family Clinic
               </h1>
               <p className="text-xs text-[#9DBCB3]">
@@ -98,14 +98,14 @@ export function AuthScreen() {
 
         {!isSetup && (
           <div className="px-6 pt-5">
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F3F7F4] border border-[#E2EAE5]">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#EFF6F1] border border-[#E3EBE5]">
               <button
                 type="button"
                 onClick={() => switchMode('signin')}
                 className={`py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   mode === 'signin'
-                    ? 'bg-white text-[#073C35] shadow-xs'
-                    : 'text-[#84938D] hover:text-[#172B27]'
+                    ? 'bg-white text-[#073C35] shadow-2xs'
+                    : 'text-[#82918A] hover:text-[#1C302B]'
                 }`}
               >
                 Sign in
@@ -115,8 +115,8 @@ export function AuthScreen() {
                 onClick={() => switchMode('patient_register')}
                 className={`py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   mode === 'patient_register'
-                    ? 'bg-white text-[#073C35] shadow-xs'
-                    : 'text-[#84938D] hover:text-[#172B27]'
+                    ? 'bg-white text-[#073C35] shadow-2xs'
+                    : 'text-[#82918A] hover:text-[#1C302B]'
                 }`}
               >
                 New patient signup
@@ -127,7 +127,7 @@ export function AuthScreen() {
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {isSetup && (
-            <div className="rounded-xl bg-[#EAF4EF] border border-[#CBE2D6] p-3.5 flex items-start gap-2.5 text-xs text-[#073C35]">
+            <div className="rounded-xl bg-[#DDF3E6] border border-[#C5E8D4] p-3.5 flex items-start gap-2.5 text-xs text-[#073C35]">
               <ShieldCheck className="w-4 h-4 text-[#0B6657] shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">Claim clinic administrator access</p>
@@ -141,7 +141,7 @@ export function AuthScreen() {
           {error && (
             <div
               role="alert"
-              className="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs text-red-700 font-medium"
+              className="rounded-xl bg-[#FCE6E5] border border-[#F4C8C6] px-3.5 py-2.5 text-xs text-[#9F2D28] font-medium"
             >
               {error}
             </div>
@@ -149,29 +149,29 @@ export function AuthScreen() {
 
           {(isSetup || mode === 'patient_register') && (
             <div>
-              <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+              <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
                 Full name
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-[#84938D] absolute left-3 top-1/2 -translate-y-1/2" />
+                <User className="w-4 h-4 text-[#82918A] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={isSetup ? defaultAdmin.name : 'e.g. Jordan Rivera'}
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E2EAE5] text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E3EBE5] text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               {mode === 'patient_register' ? 'Patient email' : 'Account email'}
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-[#84938D] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-[#82918A] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 required
@@ -182,7 +182,7 @@ export function AuthScreen() {
                     ? 'you@example.com'
                     : 'dicksonndumia19@gmail.com'
                 }
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E2EAE5] text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E3EBE5] text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
               />
             </div>
           </div>
@@ -191,34 +191,34 @@ export function AuthScreen() {
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
                     Phone number
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 text-[#84938D] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Phone className="w-4 h-4 text-[#82918A] absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="tel"
                       required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+1 (555) 234-5678"
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E2EAE5] text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E3EBE5] text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
                     Date of birth
                   </label>
                   <div className="relative">
-                    <Calendar className="w-4 h-4 text-[#84938D] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Calendar className="w-4 h-4 text-[#82918A] absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="date"
                       required
                       value={dateOfBirth}
                       onChange={(e) => setDateOfBirth(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E2EAE5] text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E3EBE5] text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
                     />
                   </div>
                 </div>
@@ -226,23 +226,23 @@ export function AuthScreen() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
                     Insurance provider
                   </label>
                   <div className="relative">
-                    <CreditCard className="w-4 h-4 text-[#84938D] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <CreditCard className="w-4 h-4 text-[#82918A] absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={insuranceProvider}
                       onChange={(e) => setInsuranceProvider(e.target.value)}
                       placeholder="Self-Pay"
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E2EAE5] text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E3EBE5] text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
                     Member ID (optional)
                   </label>
                   <input
@@ -250,7 +250,7 @@ export function AuthScreen() {
                     value={memberId}
                     onChange={(e) => setMemberId(e.target.value)}
                     placeholder="SELF-PAY"
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#E2EAE5] text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#E3EBE5] text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
                   />
                 </div>
               </div>
@@ -258,14 +258,14 @@ export function AuthScreen() {
           )}
 
           <div>
-            <label className="block text-xs font-medium text-[#172B27] mb-1.5">
+            <label className="block text-xs font-medium text-[#1C302B] mb-1.5">
               Password{' '}
               {(isSetup || mode === 'patient_register') && (
-                <span className="text-[#84938D]">(min 8 characters)</span>
+                <span className="text-[#82918A]">(min 8 characters)</span>
               )}
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#84938D] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-[#82918A] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="password"
                 required
@@ -279,7 +279,7 @@ export function AuthScreen() {
                     ? 'Create a portal password'
                     : 'Enter your password'
                 }
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E2EAE5] text-sm text-[#172B27] focus:outline-none focus:border-[#0B6657]"
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E3EBE5] text-sm text-[#1C302B] focus:outline-none focus:border-[#0B6657]"
               />
             </div>
           </div>
@@ -302,7 +302,7 @@ export function AuthScreen() {
               : 'Sign in'}
           </button>
 
-          <p className="text-[11px] text-center text-[#84938D] pt-1">
+          <p className="text-[11px] text-center text-[#82918A] pt-1">
             Role-based access enforced for Admin, Receptionist, Doctor, Lab Technician, and Patient accounts.
           </p>
         </form>

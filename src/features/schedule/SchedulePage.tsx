@@ -15,20 +15,27 @@ import {
   ChevronRight,
   Plus,
   Calendar as CalendarIcon,
+  CalendarDays,
+  Gauge,
+  Clock,
+  CalendarCheck2,
 } from 'lucide-react';
 import { useClinic } from '../../context/ClinicContext';
 import { Appointment, AppointmentCategory } from '../../types/clinic';
 import { Avatar } from '../../components/ui/Avatar';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { StatCard } from '../../components/ui/StatCard';
+import { Card } from '../../components/ui/Card';
 
 type CalendarView = 'day' | 'week' | 'month';
 
 const CATEGORY_STYLES: Record<AppointmentCategory, string> = {
-  'General Consultation': 'bg-[#EAF4EF] border-[#BBDAC9] text-[#073C35]',
-  'Annual Check-up': 'bg-[#E5F2EE] border-[#A7D3C5] text-[#0B6657]',
-  'Follow-up': 'bg-[#EEF3F7] border-[#CBD8E4] text-[#1D4E6B]',
-  'Pediatric Care': 'bg-[#FDF5E6] border-[#EED7A9] text-[#6B4A14]',
-  Vaccination: 'bg-[#F0EFF9] border-[#D0CCEC] text-[#3E3572]',
-  'Urgent Visit': 'bg-[#FDECEC] border-[#F0C2C2] text-[#842029]',
+  'General Consultation': 'bg-[#DDF3E6]/70 border-[#BEE4CE] text-[#073C35]',
+  'Annual Check-up': 'bg-[#E3F5EF] border-[#B6DFD1] text-[#0B6657]',
+  'Follow-up': 'bg-[#E4EFFB] border-[#C9DDF4] text-[#1B4F8A]',
+  'Pediatric Care': 'bg-[#FFF2D7] border-[#F6DFB0] text-[#8C5A00]',
+  Vaccination: 'bg-[#EFF6F1] border-[#D3E3D9] text-[#1C302B]',
+  'Urgent Visit': 'bg-[#FCE6E5] border-[#F4C8C6] text-[#9F2D28]',
 };
 
 const HOURS = [
@@ -140,24 +147,24 @@ export function SchedulePage() {
     const doctor = getDoctorById(apt.doctorId);
     const tone =
       CATEGORY_STYLES[apt.category as AppointmentCategory] ??
-      'bg-[#EAF4EF] border-[#E2EAE5] text-[#172B27]';
+      'bg-[#EFF6F1] border-[#E3EBE5] text-[#1C302B]';
 
     return (
       <button
         key={apt.id}
         type="button"
         onClick={() => openAppointmentModal({ mode: 'edit', appointment: apt })}
-        className={`w-full text-left rounded-xl border p-2 transition-all hover:shadow-sm cursor-pointer ${tone}`}
+        className={`w-full text-left rounded-xl border p-2 transition-colors hover:brightness-[0.98] cursor-pointer ${tone}`}
       >
         <div className="flex items-center justify-between gap-1 text-[11px] font-semibold tabular-nums">
           <span>{apt.time}</span>
-          <span className="opacity-80">{apt.status}</span>
+          <span className="opacity-80 text-[10px]">{apt.status}</span>
         </div>
         <p className="text-xs font-semibold truncate mt-0.5">
           {patient?.name ?? 'Patient'}
         </p>
         {!compact && (
-          <p className="text-[11px] opacity-80 truncate">
+          <p className="text-[11px] opacity-85 truncate">
             {apt.category} · {doctor?.name.replace('Dr. ', 'Dr ') ?? ''}
           </p>
         )}
@@ -181,81 +188,70 @@ export function SchedulePage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-[#172B27]">Schedule</h1>
-          <p className="text-xs sm:text-sm text-[#84938D]">
-            Manage provider availability, working hours, and conflict-free bookings
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() =>
-            openAppointmentModal({
-              mode: 'create',
-              defaultDate: format(cursorDate, 'yyyy-MM-dd'),
-              defaultDoctorId:
-                selectedDoctorId !== 'all' ? selectedDoctorId : undefined,
-            })
-          }
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs sm:text-sm font-medium transition-colors self-start sm:self-auto cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          New appointment
-        </button>
-      </div>
+      <PageHeader
+        title="Schedule & Calendar"
+        subtitle="Manage provider availability, consultation rooms, and conflict-free time slots"
+        actions={
+          <button
+            type="button"
+            onClick={() =>
+              openAppointmentModal({
+                mode: 'create',
+                defaultDate: format(cursorDate, 'yyyy-MM-dd'),
+                defaultDoctorId:
+                  selectedDoctorId !== 'all' ? selectedDoctorId : undefined,
+              })
+            }
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            New appointment
+          </button>
+        }
+      />
 
       {/* 4 Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-[#E2EAE5] p-4">
-          <p className="text-xs font-medium text-[#84938D]">Appointments this week</p>
-          <p className="text-2xl font-semibold text-[#172B27] mt-2 tabular-nums">
-            {weekAppointments.length}
-          </p>
-          <p className="text-xs text-[#84938D] mt-1">Across active clinic suites</p>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-[#E2EAE5] p-4">
-          <p className="text-xs font-medium text-[#84938D]">Booked capacity</p>
-          <p className="text-2xl font-semibold text-[#0B6657] mt-2 tabular-nums">
-            {bookedPct}%
-          </p>
-          <div className="mt-2 h-1.5 rounded-full bg-[#EAF4EF] overflow-hidden">
-            <div
-              className="h-full bg-[#20B875] rounded-full"
-              style={{ width: `${bookedPct}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-[#E2EAE5] p-4">
-          <p className="text-xs font-medium text-[#84938D]">Open slots available</p>
-          <p className="text-2xl font-semibold text-[#172B27] mt-2 tabular-nums">
-            {openSlots}
-          </p>
-          <p className="text-xs text-[#84938D] mt-1">Remaining this week</p>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-[#E2EAE5] p-4">
-          <p className="text-xs font-medium text-[#84938D]">Confirmed for Monday</p>
-          <p className="text-2xl font-semibold text-[#172B27] mt-2 tabular-nums">
-            {confirmedMondayCount}
-          </p>
-          <p className="text-xs text-[#0B6657] mt-1">Next Monday morning & PM</p>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        <StatCard
+          label="Appointments this week"
+          value={weekAppointments.length}
+          icon={CalendarDays}
+          tone="success"
+          supporting="Across active clinic suites"
+        />
+        <StatCard
+          label="Booked capacity"
+          value={`${bookedPct}%`}
+          icon={Gauge}
+          tone={bookedPct > 85 ? 'warning' : 'success'}
+          supporting={`${weeklyCapacity} total weekly slots`}
+        />
+        <StatCard
+          label="Open slots available"
+          value={openSlots}
+          icon={Clock}
+          tone="info"
+          supporting="Remaining availability this week"
+        />
+        <StatCard
+          label="Confirmed for Monday"
+          value={confirmedMondayCount}
+          icon={CalendarCheck2}
+          tone="default"
+          supporting="Next Monday morning & PM"
+        />
       </div>
 
       {/* Controls Bar */}
-      <div className="bg-white rounded-2xl border border-[#E2EAE5] p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 xl:pb-0">
+      <Card padding="sm" className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 xl:pb-0">
           <button
             type="button"
             onClick={() => setSelectedDoctorId('all')}
             className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               selectedDoctorId === 'all'
                 ? 'bg-[#073C35] border-[#073C35] text-white'
-                : 'bg-white border-[#E2EAE5] text-[#172B27] hover:bg-[#F3F7F4]'
+                : 'bg-white border-[#E3EBE5] text-[#1C302B] hover:bg-[#EFF6F1]'
             }`}
           >
             All doctors
@@ -269,8 +265,8 @@ export function SchedulePage() {
                 onClick={() => setSelectedDoctorId(doc.id)}
                 className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-[#EAF4EF] border-[#0B6657] text-[#073C35]'
-                    : 'bg-white border-[#E2EAE5] text-[#172B27] hover:bg-[#F3F7F4]'
+                    ? 'bg-[#DDF3E6] border-[#0B6657] text-[#073C35]'
+                    : 'bg-white border-[#E3EBE5] text-[#1C302B] hover:bg-[#EFF6F1]'
                 }`}
               >
                 <Avatar
@@ -279,6 +275,12 @@ export function SchedulePage() {
                   size="xs"
                 />
                 <span>{doc.name}</span>
+                <span
+                  title={doc.availableToday ? 'On duty today' : 'Off duty today'}
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    doc.availableToday ? 'bg-[#20B875]' : 'bg-[#82918A]/40'
+                  }`}
+                />
               </button>
             );
           })}
@@ -290,14 +292,14 @@ export function SchedulePage() {
               type="button"
               onClick={handlePrev}
               aria-label="Previous period"
-              className="p-2 rounded-xl border border-[#E2EAE5] hover:bg-[#F3F7F4] text-[#172B27] cursor-pointer"
+              className="p-2 rounded-xl border border-[#E3EBE5] hover:bg-[#EFF6F1] text-[#1C302B] cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setCursorDate(new Date())}
-              className="px-3 py-1.5 rounded-xl border border-[#E2EAE5] hover:bg-[#F3F7F4] text-xs font-medium text-[#172B27] cursor-pointer"
+              className="px-3 py-1.5 rounded-xl border border-[#E3EBE5] hover:bg-[#EFF6F1] text-xs font-medium text-[#1C302B] cursor-pointer"
             >
               Today
             </button>
@@ -305,16 +307,16 @@ export function SchedulePage() {
               type="button"
               onClick={handleNext}
               aria-label="Next period"
-              className="p-2 rounded-xl border border-[#E2EAE5] hover:bg-[#F3F7F4] text-[#172B27] cursor-pointer"
+              className="p-2 rounded-xl border border-[#E3EBE5] hover:bg-[#EFF6F1] text-[#1C302B] cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
-            <span className="ml-2 text-xs sm:text-sm font-semibold text-[#172B27] tabular-nums whitespace-nowrap">
+            <span className="ml-2 text-xs sm:text-sm font-semibold text-[#1C302B] tabular-nums whitespace-nowrap">
               {periodTitle}
             </span>
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-[#F3F7F4] rounded-xl">
+          <div className="flex items-center gap-1 p-1 bg-[#EFF6F1] rounded-xl">
             {(['day', 'week', 'month'] as CalendarView[]).map((mode) => (
               <button
                 key={mode}
@@ -322,8 +324,8 @@ export function SchedulePage() {
                 onClick={() => setView(mode)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors cursor-pointer ${
                   view === mode
-                    ? 'bg-white text-[#172B27] shadow-2xs'
-                    : 'text-[#84938D] hover:text-[#172B27]'
+                    ? 'bg-white text-[#1C302B] shadow-2xs'
+                    : 'text-[#82918A] hover:text-[#1C302B]'
                 }`}
               >
                 {mode}
@@ -331,12 +333,12 @@ export function SchedulePage() {
             ))}
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Calendar Views */}
       {view === 'week' && (
-        <div className="bg-white rounded-2xl border border-[#E2EAE5] overflow-x-auto">
-          <div className="min-w-[820px] grid grid-cols-6 divide-x divide-[#E2EAE5]">
+        <Card className="overflow-x-auto">
+          <div className="min-w-[820px] grid grid-cols-6 divide-x divide-[#E3EBE5]">
             {weekDays.map((day) => {
               const dayStr = format(day, 'yyyy-MM-dd');
               const isToday = dayStr === todayStr;
@@ -347,17 +349,17 @@ export function SchedulePage() {
               return (
                 <div key={dayStr} className="flex flex-col min-h-[460px]">
                   <div
-                    className={`px-3 py-3 border-b border-[#E2EAE5] flex items-center justify-between ${
-                      isToday ? 'bg-[#EAF4EF]/60' : 'bg-[#F3F7F4]/40'
+                    className={`px-3 py-3 border-b border-[#E3EBE5] flex items-center justify-between ${
+                      isToday ? 'bg-[#DDF3E6]/60' : 'bg-[#EFF6F1]/55'
                     }`}
                   >
                     <div>
-                      <p className="text-[11px] font-medium text-[#84938D]">
+                      <p className="text-[11px] font-medium text-[#82918A]">
                         {format(day, 'EEE')}
                       </p>
                       <p
                         className={`text-sm font-semibold tabular-nums ${
-                          isToday ? 'text-[#0B6657]' : 'text-[#172B27]'
+                          isToday ? 'text-[#0B6657]' : 'text-[#1C302B]'
                         }`}
                       >
                         {format(day, 'd MMM')}
@@ -374,7 +376,7 @@ export function SchedulePage() {
                         })
                       }
                       title={`Book on ${format(day, 'd MMM')}`}
-                      className="p-1.5 rounded-lg text-[#84938D] hover:text-[#073C35] hover:bg-white transition-colors cursor-pointer"
+                      className="p-1.5 rounded-lg text-[#82918A] hover:text-[#073C35] hover:bg-white transition-colors cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -382,7 +384,7 @@ export function SchedulePage() {
 
                   <div className="p-2.5 space-y-2 flex-1">
                     {dayApts.length === 0 ? (
-                      <p className="text-[11px] text-[#84938D] text-center py-8">
+                      <p className="text-[11px] text-[#82918A] text-center py-8">
                         Open schedule
                       </p>
                     ) : (
@@ -393,11 +395,11 @@ export function SchedulePage() {
               );
             })}
           </div>
-        </div>
+        </Card>
       )}
 
       {view === 'day' && (
-        <div className="bg-white rounded-2xl border border-[#E2EAE5] divide-y divide-[#E2EAE5]">
+        <Card className="divide-y divide-[#E3EBE5] overflow-hidden">
           {HOURS.map((hour) => {
             const dayStr = format(cursorDate, 'yyyy-MM-dd');
             const hourPrefix = hour.slice(0, 2);
@@ -410,8 +412,8 @@ export function SchedulePage() {
                 key={hour}
                 className="flex flex-col sm:flex-row sm:items-stretch min-h-[72px]"
               >
-                <div className="w-24 shrink-0 px-4 py-3 bg-[#F3F7F4]/40 border-b sm:border-b-0 sm:border-r border-[#E2EAE5] flex items-center justify-between">
-                  <span className="font-mono text-xs font-medium text-[#84938D] tabular-nums">
+                <div className="w-24 shrink-0 px-4 py-3 bg-[#EFF6F1]/55 border-b sm:border-b-0 sm:border-r border-[#E3EBE5] flex items-center justify-between">
+                  <span className="font-mono text-xs font-medium text-[#82918A] tabular-nums">
                     {hour}
                   </span>
                 </div>
@@ -432,7 +434,7 @@ export function SchedulePage() {
                           selectedDoctorId !== 'all' ? selectedDoctorId : undefined,
                       })
                     }
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-dashed border-[#E2EAE5] hover:border-[#0B6657] hover:bg-[#EAF4EF]/40 text-xs text-[#84938D] hover:text-[#073C35] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-dashed border-[#E3EBE5] hover:border-[#0B6657] hover:bg-[#DDF3E6]/35 text-xs text-[#82918A] hover:text-[#073C35] transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add slot
@@ -441,22 +443,22 @@ export function SchedulePage() {
               </div>
             );
           })}
-        </div>
+        </Card>
       )}
 
       {view === 'month' && (
-        <div className="bg-white rounded-2xl border border-[#E2EAE5] overflow-hidden">
-          <div className="grid grid-cols-7 border-b border-[#E2EAE5] bg-[#F3F7F4]/60">
+        <Card className="overflow-hidden">
+          <div className="grid grid-cols-7 border-b border-[#E3EBE5] bg-[#EFF6F1]/70">
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
               <div
                 key={d}
-                className="px-3 py-2.5 text-xs font-semibold text-[#84938D] text-center"
+                className="px-3 py-2.5 text-xs font-semibold text-[#82918A] text-center"
               >
                 {d}
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-7 divide-x divide-y divide-[#E2EAE5]">
+          <div className="grid grid-cols-7 divide-x divide-y divide-[#E3EBE5]">
             {monthGridDays.map((day) => {
               const dayStr = format(day, 'yyyy-MM-dd');
               const inMonth = isSameMonth(day, cursorDate);
@@ -469,7 +471,7 @@ export function SchedulePage() {
                 <div
                   key={dayStr}
                   className={`min-h-[110px] p-2 flex flex-col gap-1.5 ${
-                    inMonth ? 'bg-white' : 'bg-[#F3F7F4]/40 opacity-60'
+                    inMonth ? 'bg-white' : 'bg-[#EFF6F1]/45 opacity-60'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -482,13 +484,13 @@ export function SchedulePage() {
                       className={`w-6 h-6 rounded-lg text-xs font-semibold tabular-nums flex items-center justify-center cursor-pointer ${
                         isToday
                           ? 'bg-[#073C35] text-white'
-                          : 'text-[#172B27] hover:bg-[#EAF4EF]'
+                          : 'text-[#1C302B] hover:bg-[#DDF3E6]'
                       }`}
                     >
                       {format(day, 'd')}
                     </button>
                     {dayApts.length > 0 && (
-                      <span className="text-[10px] text-[#84938D] tabular-nums">
+                      <span className="text-[10px] text-[#82918A] tabular-nums">
                         {dayApts.length}
                       </span>
                     )}
@@ -512,13 +514,14 @@ export function SchedulePage() {
               );
             })}
           </div>
-        </div>
+        </Card>
       )}
 
-      <div className="flex flex-wrap items-center gap-4 text-xs text-[#84938D] pt-1">
-        <span className="inline-flex items-center gap-1.5 font-medium text-[#172B27]">
+      {/* Category & Availability Legend */}
+      <div className="flex flex-wrap items-center gap-4 text-xs text-[#82918A] pt-1">
+        <span className="inline-flex items-center gap-1.5 font-medium text-[#1C302B]">
           <CalendarIcon className="w-3.5 h-3.5 text-[#0B6657]" />
-          Categories:
+          Visit types:
         </span>
         {(Object.keys(CATEGORY_STYLES) as AppointmentCategory[]).map((cat) => (
           <span key={cat} className="inline-flex items-center gap-1.5">

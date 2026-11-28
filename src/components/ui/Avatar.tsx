@@ -18,7 +18,7 @@ const SIZE_MAP = {
 export function Avatar({
   name,
   src,
-  bgColor = '#EAF4EF',
+  bgColor = '#DDF3E6',
   size = 'md',
   className = '',
 }: AvatarProps) {
@@ -39,7 +39,7 @@ export function Avatar({
         alt={name}
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className={`${SIZE_MAP[size]} rounded-full object-cover shrink-0 border border-[#E2EAE5] ${className}`}
+        className={`${SIZE_MAP[size]} rounded-full object-cover shrink-0 border border-[#E3EBE5] ${className}`}
       />
     );
   }
@@ -48,7 +48,7 @@ export function Avatar({
     <div
       aria-label={name}
       style={{ backgroundColor: bgColor }}
-      className={`${SIZE_MAP[size]} rounded-full flex items-center justify-center font-semibold text-[#073C35] shrink-0 border border-[#E2EAE5]/80 select-none ${className}`}
+      className={`${SIZE_MAP[size]} rounded-full flex items-center justify-center font-semibold text-[#073C35] shrink-0 border border-[#E3EBE5] select-none ${className}`}
     >
       {initials || 'P'}
     </div>

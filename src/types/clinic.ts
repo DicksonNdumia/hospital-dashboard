@@ -10,6 +10,7 @@ export type NavRoute =
   | 'settings'
   | 'portal_dashboard'
   | 'portal_appointments'
+  | 'portal_book'
   | 'portal_labs'
   | 'portal_notifications'
   | 'portal_profile';

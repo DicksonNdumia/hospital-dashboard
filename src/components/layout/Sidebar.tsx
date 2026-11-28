@@ -5,6 +5,7 @@ import {
   Users,
   ClipboardList,
   CalendarDays,
+  CalendarPlus,
   Megaphone,
   BarChart3,
   Settings,
@@ -50,9 +51,10 @@ const LAB_TECH_NAV: NavItem[] = [
 ];
 
 const PATIENT_NAV: NavItem[] = [
-  { id: 'portal_dashboard', label: 'Overview', icon: LayoutDashboard },
+  { id: 'portal_dashboard', label: 'My Dashboard', icon: LayoutDashboard },
   { id: 'portal_appointments', label: 'Appointments', icon: CalendarDays },
-  { id: 'portal_labs', label: 'Lab Reports', icon: FileText },
+  { id: 'portal_book', label: 'Book Appointment', icon: CalendarPlus },
+  { id: 'portal_labs', label: 'Laboratory Reports', icon: FileText },
   { id: 'portal_notifications', label: 'Notifications', icon: Bell },
   { id: 'portal_profile', label: 'My Profile', icon: UserCircle },
 ];
@@ -77,6 +79,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
     setActiveRoute,
     totalUnreadMessages,
     unreadPortalNotificationsCount,
+    analytics,
     authUser,
     logout,
   } = useClinic();
@@ -103,6 +106,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const getBadgeCount = (id: NavRoute) => {
     if (id === 'inbox') return totalUnreadMessages;
     if (id === 'portal_notifications') return unreadPortalNotificationsCount;
+    if (id === 'laboratory') {
+      return (analytics?.pendingLabOrders ?? 0) + (analytics?.underReviewLabOrders ?? 0);
+    }
     return 0;
   };
 
@@ -111,19 +117,19 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
       {/* Desktop Narrow Icon Rail */}
       <aside
         aria-label="Primary navigation"
-        className="hidden lg:flex flex-col items-center justify-between w-[72px] shrink-0 bg-[#073C35] text-white py-4 select-none border-r border-[#0B6657]/40 z-30"
+        className="hidden lg:flex flex-col items-center justify-between w-[68px] shrink-0 bg-[#073C35] text-white py-3.5 select-none border-r border-[#0B6657]/50 z-30"
       >
-        <div className="flex flex-col items-center gap-6 w-full">
+        <div className="flex flex-col items-center gap-5 w-full">
           <button
             type="button"
             onClick={() => handleNav(homeRoute)}
             title="Northfield Family Clinic"
-            className="w-10 h-10 rounded-xl bg-[#0B6657] hover:bg-[#20B875] flex items-center justify-center transition-colors shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20B875]"
+            className="w-10 h-10 rounded-xl bg-[#0B6657] hover:bg-[#20B875] hover:text-[#073C35] text-white flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20B875]"
           >
-            <HeartPulse className="w-5 h-5 text-white" />
+            <HeartPulse className="w-5 h-5" />
           </button>
 
-          <nav className="flex flex-col items-center gap-1.5 w-full px-2.5">
+          <nav className="flex flex-col items-center gap-1 w-full px-2">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeRoute === item.id;
@@ -137,26 +143,26 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                     onClick={() => handleNav(item.id)}
                     aria-label={item.label}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`relative w-11 h-11 rounded-xl flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20B875] ${
+                    className={`relative w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20B875] ${
                       isActive
-                        ? 'bg-[#0B6657] text-white shadow-sm'
-                        : 'text-[#9DBCB3] hover:bg-[#0B6657]/50 hover:text-white'
+                        ? 'bg-[#0B6657] text-white'
+                        : 'text-[#9DBCB3] hover:bg-[#0B6657]/55 hover:text-white'
                     }`}
                   >
-                    <Icon className="w-[19px] h-[19px]" />
+                    <Icon className="w-[18px] h-[18px]" />
                     {isActive && (
-                      <span className="absolute -left-2.5 top-2.5 bottom-2.5 w-1 rounded-r-full bg-[#20B875]" />
+                      <span className="absolute -left-2 top-2 bottom-2 w-[3px] rounded-r-full bg-[#20B875]" />
                     )}
                     {showBadge && (
-                      <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#20B875] text-[#073C35] text-[10px] font-bold flex items-center justify-center tabular-nums leading-none">
-                        {badgeCount}
+                      <span className="absolute top-1 right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-[#20B875] text-[#073C35] text-[9px] font-bold flex items-center justify-center tabular-nums leading-none">
+                        {badgeCount > 99 ? '99+' : badgeCount}
                       </span>
                     )}
                   </button>
 
                   <div
                     role="tooltip"
-                    className="pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all duration-150 absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg bg-[#172B27] text-white text-xs font-medium whitespace-nowrap shadow-md z-50"
+                    className="pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all duration-150 absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg bg-[#1C302B] text-white text-xs font-medium whitespace-nowrap shadow-md z-50"
                   >
                     {item.label}
                     {showBadge ? ` (${badgeCount})` : ''}
@@ -168,7 +174,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
         </div>
 
         {/* Bottom Profile & Logout */}
-        <div className="flex flex-col items-center gap-2 w-full px-2.5">
+        <div className="flex flex-col items-center gap-2 w-full px-2">
           <div className="relative group flex justify-center w-full">
             <button
               type="button"
@@ -184,7 +190,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             </button>
             <div
               role="tooltip"
-              className="pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all duration-150 absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg bg-[#172B27] text-white text-xs font-medium whitespace-nowrap shadow-md z-50"
+              className="pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all duration-150 absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg bg-[#1C302B] text-white text-xs font-medium whitespace-nowrap shadow-md z-50"
             >
               {userName} · {userRole.replace(/_/g, ' ')}
             </div>
@@ -222,7 +228,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                     <HeartPulse className="w-5 h-5 text-[#20B875]" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">
+                    <p className="font-display text-sm font-semibold text-white truncate">
                       Northfield Clinic
                     </p>
                     <p className="text-[11px] text-[#9DBCB3]">
@@ -262,7 +268,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                         <span>{item.label}</span>
                       </span>
                       {showBadge && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-[#20B875] text-[#073C35] text-[11px] font-bold tabular-nums">
+                        <span className="px-1.5 py-0.5 rounded-md bg-[#20B875] text-[#073C35] text-[11px] font-bold tabular-nums">
                           {badgeCount}
                         </span>
                       )}
@@ -307,4 +313,3 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
     </>
   );
 }
-

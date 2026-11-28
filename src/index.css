@@ -8,19 +8,35 @@
   --color-clinic-dark: #073C35;
   --color-clinic-secondary: #0B6657;
   --color-clinic-accent: #20B875;
-  --color-clinic-mint: #EAF4EF;
-  --color-clinic-bg: #F3F7F4;
-  --color-clinic-text: #172B27;
-  --color-clinic-muted: #84938D;
-  --color-clinic-border: #E2EAE5;
+  --color-clinic-mint: #EFF6F1;
+  --color-clinic-surface: #FFFFFF;
+  --color-clinic-text: #1C302B;
+  --color-clinic-muted: #82918A;
+  --color-clinic-border: #E3EBE5;
+
+  --color-clinic-success: #DDF3E6;
+  --color-clinic-warning: #FFF2D7;
+  --color-clinic-info: #E4EFFB;
+  --color-clinic-danger: #FCE6E5;
 }
 
 @layer base {
+  :root {
+    --careflow-primary: #073C35;
+    --careflow-secondary: #0B6657;
+    --careflow-accent: #20B875;
+    --careflow-mint: #EFF6F1;
+    --careflow-surface: #FFFFFF;
+    --careflow-text: #1C302B;
+    --careflow-muted: #82918A;
+    --careflow-border: #E3EBE5;
+  }
+
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #F3F7F4;
-    color: #172B27;
+    background-color: #EFF6F1;
+    color: #1C302B;
   }
 
   h1,
@@ -35,6 +51,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Shared clean form control helper */
+.cf-input {
+  width: 100%;
+  border-radius: 0.625rem;
+  border: 1px solid #E3EBE5;
+  background-color: #FFFFFF;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: #1C302B;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.cf-input::placeholder {
+  color: #82918A;
+}
+
+.cf-input:focus {
+  outline: none;
+  border-color: #0B6657;
+  box-shadow: 0 0 0 3px rgba(32, 184, 117, 0.14);
+}
+
 /* Subtle custom scrollbars for dense clinical panels */
 ::-webkit-scrollbar {
   width: 6px;
@@ -46,12 +85,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D2DFD7;
+  background: #CDD9D1;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #B4C7BC;
+  background: #AEC0B5;
 }
 
 @media (prefers-reduced-motion: reduce) {
