@@ -107,3 +107,65 @@ export function campaignStatusTone(status: string): BadgeTone {
       return 'neutral';
   }
 }
+
+export function prescriptionStatusTone(status: string): BadgeTone {
+  switch (status) {
+    case 'DISPENSED':
+      return 'success';
+    case 'PARTIALLY_DISPENSED':
+    case 'UNDER_REVIEW':
+      return 'warning';
+    case 'PENDING':
+      return 'info';
+    case 'CANCELLED':
+      return 'danger';
+    default:
+      return 'neutral';
+  }
+}
+
+export function queueStatusTone(status: string): BadgeTone {
+  switch (status) {
+    case 'COMPLETED':
+      return 'success';
+    case 'CALLED':
+    case 'IN_CONSULTATION':
+      return 'info';
+    case 'WAITING':
+    case 'SKIPPED':
+      return 'warning';
+    case 'CANCELLED':
+      return 'danger';
+    default:
+      return 'neutral';
+  }
+}
+
+export function queuePriorityTone(priority: string): BadgeTone {
+  switch (priority) {
+    case 'URGENT':
+      return 'danger';
+    case 'PRIORITY':
+      return 'warning';
+    case 'NORMAL':
+    default:
+      return 'neutral';
+  }
+}
+
+export function stockAlertTone(status: string): BadgeTone {
+  switch (status) {
+    case 'ACTIVE':
+    case 'ADEQUATE':
+      return 'success';
+    case 'NEAR_EXPIRY':
+    case 'LOW_STOCK':
+      return 'warning';
+    case 'EXPIRED':
+    case 'OUT_OF_STOCK':
+      return 'danger';
+    default:
+      return 'neutral';
+  }
+}
+

@@ -508,6 +508,7 @@ export function SettingsPage() {
                 <option value="RECEPTIONIST">RECEPTIONIST</option>
                 <option value="DOCTOR">DOCTOR</option>
                 <option value="LAB_TECHNICIAN">LAB_TECHNICIAN</option>
+                <option value="PHARMACIST">PHARMACIST</option>
                 <option value="PATIENT">PATIENT</option>
                 <option value="ADMIN">ADMIN</option>
               </select>

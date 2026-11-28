@@ -8,6 +8,7 @@ import {
   LogOut,
   FlaskConical,
   UserPlus,
+  Pill,
 } from 'lucide-react';
 import { useClinic } from '../../context/ClinicContext';
 import { Avatar } from '../ui/Avatar';
@@ -27,6 +28,7 @@ export function TopNav({ onOpenMobileNav }: TopNavProps) {
     unreadPortalNotificationsCount,
     portalOverview,
     analytics,
+    pharmacyOverview,
     setActiveRoute,
     openAppointmentModal,
     openPatientModal,
@@ -55,9 +57,14 @@ export function TopNav({ onOpenMobileNav }: TopNavProps) {
   const role = authUser?.role ?? 'ADMIN';
   const isPatient = role === 'PATIENT';
   const isLabTech = role === 'LAB_TECHNICIAN';
+  const isPharmacist = role === 'PHARMACIST';
 
   const alertCount = isPatient
     ? unreadPortalNotificationsCount
+    : isPharmacist
+    ? ((pharmacyOverview?.pendingPrescriptions ?? 0) > 0 ? 1 : 0) +
+      ((pharmacyOverview?.lowStockCount ?? 0) > 0 ? 1 : 0) +
+      (totalUnreadMessages > 0 ? 1 : 0)
     : (totalUnreadMessages > 0 ? 1 : 0) +
       ((analytics?.waitingCount ?? 0) > 0 ? 1 : 0) +
       ((analytics?.pendingLabOrders ?? 0) + (analytics?.underReviewLabOrders ?? 0) > 0
@@ -81,9 +88,9 @@ export function TopNav({ onOpenMobileNav }: TopNavProps) {
           <span className="font-display font-semibold text-sm sm:text-[15px] text-[#1C302B] tracking-tight whitespace-nowrap truncate">
             {settings.clinicName}
           </span>
-          {(isPatient || isLabTech) && (
+          {(isPatient || isLabTech || isPharmacist) && (
             <span className="hidden xs:inline-block text-xs text-[#82918A] whitespace-nowrap">
-              · {isPatient ? 'Patient Portal' : 'Laboratory'}
+              · {isPatient ? 'Patient Portal' : isLabTech ? 'Laboratory' : 'Pharmacy'}
             </span>
           )}
         </div>
@@ -166,22 +173,56 @@ export function TopNav({ onOpenMobileNav }: TopNavProps) {
                     </p>
                   </button>
                 </div>
+              ) : isPharmacist ? (
+                <div className="divide-y divide-[#E3EBE5]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveRoute('pharmacy_prescriptions');
+                      setNotifOpen(false);
+                    }}
+                    className="w-full text-left px-4 py-3 hover:bg-[#EFF6F1] transition-colors cursor-pointer"
+                  >
+                    <p className="text-xs font-semibold text-[#1C302B]">
+                      {pharmacyOverview?.pendingPrescriptions ?? 0} pending prescriptions
+                    </p>
+                    <p className="text-[11px] text-[#82918A] mt-0.5">
+                      Review and dispense patient prescriptions
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveRoute('pharmacy_stock');
+                      setNotifOpen(false);
+                    }}
+                    className="w-full text-left px-4 py-3 hover:bg-[#EFF6F1] transition-colors cursor-pointer"
+                  >
+                    <p className="text-xs font-semibold text-[#1C302B]">
+                      {pharmacyOverview?.lowStockCount ?? 0} low stock ·{' '}
+                      {pharmacyOverview?.nearExpiryCount ?? 0} near-expiry batches
+                    </p>
+                    <p className="text-[11px] text-[#82918A] mt-0.5">
+                      Check batch alerts and inventory stock
+                    </p>
+                  </button>
+                </div>
               ) : (
                 <div className="divide-y divide-[#E3EBE5]">
                   {!isLabTech && (
                     <button
                       type="button"
                       onClick={() => {
-                        setActiveRoute('dashboard');
+                        setActiveRoute('queue');
                         setNotifOpen(false);
                       }}
                       className="w-full text-left px-4 py-3 hover:bg-[#EFF6F1] transition-colors cursor-pointer"
                     >
                       <p className="text-xs font-semibold text-[#1C302B]">
-                        {analytics?.waitingCount ?? 0} patients in waiting room
+                        {analytics?.waitingQueueCount ?? analytics?.waitingCount ?? 0} patients waiting in queue
                       </p>
                       <p className="text-[11px] text-[#82918A] mt-0.5">
-                        {analytics?.inConsultationCount ?? 0} in consultation · View live flow
+                        {analytics?.inConsultationCount ?? 0} in consultation · Open live queue
                       </p>
                     </button>
                   )}
@@ -272,6 +313,15 @@ export function TopNav({ onOpenMobileNav }: TopNavProps) {
           >
             <FlaskConical className="w-3.5 h-3.5" />
             <span>Lab Queue</span>
+          </button>
+        ) : isPharmacist ? (
+          <button
+            type="button"
+            onClick={() => setActiveRoute('pharmacy_prescriptions')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Pill className="w-3.5 h-3.5" />
+            <span>Prescriptions</span>
           </button>
         ) : activeRoute === 'patients' ? (
           <button

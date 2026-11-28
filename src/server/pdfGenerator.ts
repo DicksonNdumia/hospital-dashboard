@@ -1,0 +1,187 @@
+export interface PdfSection {
+  heading?: string;
+  lines: Array<{ label?: string; value: string; bold?: boolean }>;
+}
+
+export interface PdfDocumentSpec {
+  clinicName: string;
+  clinicSubtitle: string;
+  documentTitle: string;
+  referenceNumber: string;
+  issuedDate: string;
+  sections: PdfSection[];
+  footerNote?: string;
+  signatureLine?: {
+    name: string;
+    credentials?: string;
+    date: string;
+  };
+}
+
+function escapePdfText(input: string): string {
+  // Normalize to printable ASCII for standard Type1 Helvetica encoding
+  const ascii = input
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\u2022/g, '*')
+    .replace(/[^\x20-\x7E]/g, ' ');
+  return ascii.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+}
+
+function wrapText(text: string, maxChars = 84): string[] {
+  const paragraphs = text.split(/\r?\n/);
+  const result: string[] = [];
+  for (const para of paragraphs) {
+    const trimmed = para.trim();
+    if (!trimmed) {
+      result.push('');
+      continue;
+    }
+    const words = trimmed.split(/\s+/);
+    let current = '';
+    for (const word of words) {
+      if (!current) {
+        current = word;
+      } else if (current.length + 1 + word.length <= maxChars) {
+        current += ` ${word}`;
+      } else {
+        result.push(current);
+        current = word;
+      }
+    }
+    if (current) result.push(current);
+  }
+  return result;
+}
+
+export function generateClinicalPdf(spec: PdfDocumentSpec): Buffer {
+  const ops: string[] = [];
+  const pageWidth = 612; // US Letter
+  const pageHeight = 792;
+  const marginX = 48;
+
+  // Forest green clinic header banner
+  ops.push('0.027 0.235 0.208 rg');
+  ops.push(`0 ${pageHeight - 96} ${pageWidth} 96 re f`);
+
+  // Accent emerald stripe
+  ops.push('0.125 0.722 0.459 rg');
+  ops.push(`0 ${pageHeight - 100} ${pageWidth} 4 re f`);
+
+  // Header text in white
+  ops.push('1 1 1 rg');
+  ops.push('BT /F2 17 Tf');
+  ops.push(`${marginX} ${pageHeight - 40} Td (${escapePdfText(spec.clinicName)}) Tj ET`);
+  ops.push('0.75 0.86 0.82 rg');
+  ops.push('BT /F1 9.5 Tf');
+  ops.push(`${marginX} ${pageHeight - 58} Td (${escapePdfText(spec.clinicSubtitle)}) Tj ET`);
+
+  // Document title & reference right-aligned-ish block
+  ops.push('1 1 1 rg');
+  ops.push('BT /F2 12 Tf');
+  ops.push(`${marginX} ${pageHeight - 80} Td (${escapePdfText(spec.documentTitle.toUpperCase())}) Tj ET`);
+  ops.push('BT /F1 9.5 Tf');
+  ops.push(
+    `380 ${pageHeight - 40} Td (${escapePdfText(`Ref: ${spec.referenceNumber}`)}) Tj ET`
+  );
+  ops.push('BT /F1 9.5 Tf');
+  ops.push(`380 ${pageHeight - 56} Td (${escapePdfText(`Date: ${spec.issuedDate}`)}) Tj ET`);
+
+  let y = pageHeight - 130;
+  const minY = 120;
+
+  for (const section of spec.sections) {
+    if (y < minY + 30) break;
+
+    if (section.heading) {
+      // Subtle section rule + heading
+      ops.push('0.043 0.400 0.341 rg');
+      ops.push('BT /F2 10.5 Tf');
+      ops.push(`${marginX} ${y} Td (${escapePdfText(section.heading.toUpperCase())}) Tj ET`);
+      y -= 6;
+      ops.push('0.89 0.92 0.90 RG 0.8 w');
+      ops.push(`${marginX} ${y} m ${pageWidth - marginX} ${y} l S`);
+      y -= 16;
+    }
+
+    for (const item of section.lines) {
+      if (y < minY) break;
+      const prefix = item.label ? `${item.label}: ` : '';
+      const fullText = `${prefix}${item.value}`;
+      const wrapped = wrapText(fullText, 86);
+
+      for (let i = 0; i < wrapped.length; i++) {
+        if (y < minY) break;
+        const line = wrapped[i];
+        const font = item.bold ? '/F2' : '/F1';
+        ops.push('0.11 0.19 0.17 rg');
+        ops.push(`BT ${font} 10 Tf`);
+        ops.push(`${marginX} ${y} Td (${escapePdfText(line)}) Tj ET`);
+        y -= 14;
+      }
+    }
+    y -= 10;
+  }
+
+  // Signature block
+  if (spec.signatureLine) {
+    const sigY = Math.max(96, Math.min(y - 12, 165));
+    ops.push('0.70 0.78 0.75 RG 0.8 w');
+    ops.push(`${marginX} ${sigY + 28} m ${marginX + 220} ${sigY + 28} l S`);
+    ops.push('0.027 0.235 0.208 rg');
+    ops.push('BT /F2 10.5 Tf');
+    ops.push(`${marginX} ${sigY + 12} Td (${escapePdfText(spec.signatureLine.name)}) Tj ET`);
+    if (spec.signatureLine.credentials) {
+      ops.push('0.35 0.43 0.40 rg');
+      ops.push('BT /F1 9 Tf');
+      ops.push(
+        `${marginX} ${sigY} Td (${escapePdfText(spec.signatureLine.credentials)}) Tj ET`
+      );
+    }
+    ops.push('0.35 0.43 0.40 rg');
+    ops.push('BT /F1 9 Tf');
+    ops.push(
+      `380 ${sigY + 12} Td (${escapePdfText(`Issued: ${spec.signatureLine.date}`)}) Tj ET`
+    );
+  }
+
+  // Footer
+  ops.push('0.89 0.92 0.90 RG 0.6 w');
+  ops.push(`${marginX} 54 m ${pageWidth - marginX} 54 l S`);
+  ops.push('0.51 0.57 0.54 rg');
+  ops.push('BT /F1 8.5 Tf');
+  const footer =
+    spec.footerNote ??
+    'Confidential Clinical Document - Generated by CareFlow Health System';
+  ops.push(`${marginX} 38 Td (${escapePdfText(footer)}) Tj ET`);
+
+  const contentStream = ops.join('\n');
+  const contentLength = Buffer.byteLength(contentStream, 'utf8');
+
+  const objects: string[] = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n`,
+    '4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+    '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n',
+    `6 0 obj\n<< /Length ${contentLength} >>\nstream\n${contentStream}\nendstream\nendobj\n`,
+  ];
+
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [0];
+  for (const obj of objects) {
+    offsets.push(Buffer.byteLength(pdf, 'utf8'));
+    pdf += obj;
+  }
+
+  const xrefOffset = Buffer.byteLength(pdf, 'utf8');
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += '0000000000 65535 f \n';
+  for (let i = 1; i <= objects.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+
+  return Buffer.from(pdf, 'utf8');
+}

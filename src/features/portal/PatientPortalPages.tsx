@@ -22,6 +22,11 @@ import {
   Sparkles,
   Activity,
   HeartPulse,
+  Pill,
+  FileCheck2,
+  ListOrdered,
+  Star,
+  Edit3,
 } from 'lucide-react';
 import { HealthProfileWorkspace } from '../health/HealthProfileWorkspace';
 import { useClinic } from '../../context/ClinicContext';
@@ -29,6 +34,7 @@ import {
   Appointment,
   LabOrder,
   LabOrderStatus,
+  PatientFeedbackItem,
   PatientNotification,
 } from '../../types/clinic';
 import { Modal } from '../../components/ui/Modal';
@@ -39,6 +45,9 @@ import {
   appointmentStatusTone,
   labFlagTone,
   labStatusTone,
+  prescriptionStatusTone,
+  queuePriorityTone,
+  queueStatusTone,
 } from '../../components/ui/StatusBadge';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -85,6 +94,11 @@ export function PatientPortalPage() {
     markNotificationRead,
     markAllNotificationsRead,
     downloadLabReport,
+    downloadPrescriptionPdf,
+    downloadDispensingReceiptPdf,
+    downloadMedicalCertificate,
+    submitPatientFeedback,
+    updatePatientFeedback,
   } = useClinic();
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
@@ -132,6 +146,16 @@ export function PatientPortalPage() {
   const [prefAppt, setPrefAppt] = useState(true);
   const [prefLab, setPrefLab] = useState(true);
   const [prefCampaign, setPrefCampaign] = useState(true);
+
+  // Patient feedback draft/edit state
+  const [feedbackVisitId, setFeedbackVisitId] = useState('');
+  const [editingFeedback, setEditingFeedback] = useState<PatientFeedbackItem | null>(null);
+  const [fbOverall, setFbOverall] = useState(5);
+  const [fbDoctor, setFbDoctor] = useState(5);
+  const [fbReception, setFbReception] = useState(5);
+  const [fbWait, setFbWait] = useState(5);
+  const [fbComments, setFbComments] = useState('');
+  const [fbAnonymous, setFbAnonymous] = useState(false);
 
   useEffect(() => {
     if (portalBookingOptions?.services.length) {
@@ -607,6 +631,46 @@ export function PatientPortalPage() {
             </div>
           )}
         </Card>
+
+        {/* Queue, Prescriptions, Certificates & Feedback Quick Access */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <StatCard
+            label="Today's Queue Ticket"
+            value={portalOverview.activeQueueEntry?.queueNumber ?? 'Not checked in'}
+            supporting={
+              portalOverview.activeQueueEntry
+                ? `${portalOverview.patientsAhead ?? 0} patient(s) ahead · ${portalOverview.activeQueueEntry.status.replace(/_/g, ' ')}`
+                : 'Live clinic queue tracker'
+            }
+            icon={ListOrdered}
+            tone={portalOverview.activeQueueEntry ? 'info' : 'default'}
+            onClick={() => setActiveRoute('portal_queue')}
+          />
+          <StatCard
+            label="Prescriptions"
+            value={(portalOverview.prescriptions ?? []).length}
+            supporting="View meds & receipts"
+            icon={Pill}
+            tone="success"
+            onClick={() => setActiveRoute('portal_prescriptions')}
+          />
+          <StatCard
+            label="Medical Certificates"
+            value={(portalOverview.medicalCertificates ?? []).length}
+            supporting="Signed doctor PDFs"
+            icon={FileCheck2}
+            tone="default"
+            onClick={() => setActiveRoute('portal_certificates')}
+          />
+          <StatCard
+            label="Visits Awaiting Feedback"
+            value={(portalOverview.eligibleFeedbackVisits ?? []).length}
+            supporting="Rate your recent care"
+            icon={Star}
+            tone={(portalOverview.eligibleFeedbackVisits ?? []).length > 0 ? 'warning' : 'default'}
+            onClick={() => setActiveRoute('portal_feedback')}
+          />
+        </div>
       </div>
     );
   }
@@ -1597,6 +1661,507 @@ export function PatientPortalPage() {
             </div>
           )}
         </Modal>
+      </div>
+    );
+  }
+
+  // 4B. PATIENT LIVE QUEUE STATUS
+  if (activeRoute === 'portal_queue') {
+    const activeEntry = portalOverview.activeQueueEntry;
+    const ahead = portalOverview.patientsAhead ?? 0;
+
+    return (
+      <div className="space-y-5 max-w-3xl">
+        <PageHeader
+          title="Live Queue Status"
+          subtitle="Track your check-in ticket and real-time place in line (auto-refreshes every 10s)"
+        />
+
+        {!activeEntry ? (
+          <Card>
+            <EmptyState
+              icon={ListOrdered}
+              title="No active queue ticket today"
+              description="Once clinic reception checks you in for your scheduled appointment or walk-in visit, your queue number and estimated position will appear here."
+              action={
+                <button
+                  type="button"
+                  onClick={() => setActiveRoute('portal_appointments')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C35] text-white text-xs font-medium cursor-pointer"
+                >
+                  View Appointments
+                </button>
+              }
+            />
+          </Card>
+        ) : (
+          <Card padding="lg" className="space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E3EBE5]">
+              <div className="flex items-center gap-4">
+                <div className="w-20 h-16 rounded-2xl bg-[#073C35] text-white flex flex-col items-center justify-center shrink-0">
+                  <span className="text-[10px] uppercase text-[#9DBCB3]">Ticket</span>
+                  <span className="font-mono text-lg font-bold">
+                    {activeEntry.queueNumber}
+                  </span>
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge
+                      label={activeEntry.status.replace(/_/g, ' ')}
+                      tone={queueStatusTone(activeEntry.status)}
+                    />
+                    <StatusBadge
+                      label={activeEntry.priority}
+                      tone={queuePriorityTone(activeEntry.priority)}
+                    />
+                  </div>
+                  <p className="text-sm font-semibold text-[#1C302B] mt-1.5">
+                    {activeEntry.doctor
+                      ? `${activeEntry.doctor.name} · ${activeEntry.doctor.room}`
+                      : 'Clinic Consultation Room'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-[#EFF6F1] border border-[#E3EBE5] px-4 py-3 text-center">
+                <p className="text-[11px] text-[#82918A]">Patients Ahead</p>
+                <p className="font-display text-2xl font-bold text-[#073C35] tabular-nums">
+                  {activeEntry.status === 'IN_CONSULTATION' || activeEntry.status === 'COMPLETED'
+                    ? 0
+                    : ahead}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="rounded-xl border border-[#E3EBE5] p-3">
+                <p className="text-[#82918A]">Checked In</p>
+                <p className="font-semibold text-[#1C302B] mt-0.5 tabular-nums">
+                  {format(new Date(activeEntry.checkedInAt), 'MMM d, HH:mm')}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#E3EBE5] p-3">
+                <p className="text-[#82918A]">Visit Type</p>
+                <p className="font-semibold text-[#1C302B] mt-0.5">
+                  {activeEntry.isWalkIn ? 'Walk-In Visit' : 'Scheduled Appointment'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#E3EBE5] p-3">
+                <p className="text-[#82918A]">Status Guidance</p>
+                <p className="font-medium text-[#0B6657] mt-0.5">
+                  {activeEntry.status === 'CALLED'
+                    ? 'Please proceed to the consultation room now.'
+                    : activeEntry.status === 'IN_CONSULTATION'
+                    ? 'Consultation currently in progress.'
+                    : activeEntry.status === 'SKIPPED'
+                    ? 'Please check with reception to be recalled.'
+                    : 'Please stay in the waiting area.'}
+                </p>
+              </div>
+            </div>
+          </Card>
+        )}
+      </div>
+    );
+  }
+
+  // 4C. PATIENT PRESCRIPTIONS & DISPENSING RECEIPTS
+  if (activeRoute === 'portal_prescriptions') {
+    const myRx = portalOverview.prescriptions ?? [];
+
+    return (
+      <div className="space-y-5 max-w-4xl">
+        <PageHeader
+          title="My Prescriptions & Medications"
+          subtitle="View doctor-prescribed medications, dispensing status, and download official Rx or receipt PDFs"
+        />
+
+        {myRx.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={Pill}
+              title="No prescriptions on file"
+              description="Prescriptions issued by your doctor during clinic consultations will appear here."
+            />
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            {myRx.map((rx) => (
+              <Card key={rx.id} padding="md" className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-[#073C35]">
+                        {rx.prescriptionNumber}
+                      </span>
+                      <StatusBadge
+                        label={rx.status.replace(/_/g, ' ')}
+                        tone={prescriptionStatusTone(rx.status)}
+                      />
+                      <span className="text-[11px] text-[#82918A] tabular-nums">
+                        {rx.prescriptionDate}
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold text-[#1C302B] mt-1">
+                      Prescribed by {rx.doctor.name} ({rx.doctor.specialty})
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadPrescriptionPdf(rx.id, `${rx.prescriptionNumber}.pdf`)
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#DDF3E6] hover:bg-[#cae9d7] text-[#073C35] text-xs font-medium cursor-pointer self-start sm:self-auto"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Prescription PDF
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  {rx.items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-3 rounded-xl border border-[#E3EBE5] bg-[#EFF6F1]/50 space-y-1"
+                    >
+                      <p className="font-semibold text-[#1C302B]">{item.medicineName}</p>
+                      <p className="text-[#52655E]">
+                        {item.dosage} · {item.frequency} · {item.duration}
+                      </p>
+                      <p className="text-[11px] text-[#82918A]">
+                        Dispensed: {item.quantityDispensed} / {item.quantityPrescribed}
+                        {item.instructions ? ` · ${item.instructions}` : ''}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {(rx.dispensings ?? []).length > 0 && (
+                  <div className="pt-2 border-t border-[#E3EBE5] flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] text-[#82918A]">Dispensing Receipts:</span>
+                    {rx.dispensings!.map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() =>
+                          downloadDispensingReceiptPdf(d.id, `${d.receiptNumber}.pdf`)
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E3EBE5] bg-white hover:bg-[#EFF6F1] text-[11px] font-medium text-[#073C35] cursor-pointer"
+                      >
+                        <Download className="w-3 h-3" />
+                        {d.receiptNumber}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 4D. PATIENT MEDICAL CERTIFICATES
+  if (activeRoute === 'portal_certificates') {
+    const myCerts = portalOverview.medicalCertificates ?? [];
+
+    return (
+      <div className="space-y-5 max-w-4xl">
+        <PageHeader
+          title="My Medical Certificates"
+          subtitle="Download doctor-signed sick leave, fitness, school excuse, and attendance PDFs"
+        />
+
+        {myCerts.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={FileCheck2}
+              title="No medical certificates issued"
+              description="Official medical certificates signed by your doctor after a consultation will appear here for PDF download."
+            />
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            {myCerts.map((cert) => (
+              <Card key={cert.id} padding="md">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-semibold text-[#073C35]">
+                        {cert.certificateNumber}
+                      </span>
+                      <StatusBadge
+                        label={cert.templateType.replace(/_/g, ' ')}
+                        tone="info"
+                      />
+                      <span className="text-[#82918A] tabular-nums">
+                        Issued {cert.issueDate}
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold text-[#1C302B]">{cert.title}</p>
+                    <p className="text-[#52655E]">
+                      Issued by {cert.doctor.name} ({cert.doctor.specialty})
+                      {cert.restDays ? ` · Rest: ${cert.restDays} day(s)` : ''}
+                      {cert.absenceFrom && cert.absenceTo
+                        ? ` (${cert.absenceFrom} to ${cert.absenceTo})`
+                        : ''}
+                    </p>
+                    <p className="text-[#82918A]">{cert.medicalStatement}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadMedicalCertificate(cert.id, `${cert.certificateNumber}.pdf`)
+                    }
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium cursor-pointer shrink-0 self-start sm:self-auto"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Download PDF
+                  </button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 4E. PATIENT FEEDBACK & VISIT RATINGS
+  if (activeRoute === 'portal_feedback') {
+    const eligibleVisits = portalOverview.eligibleFeedbackVisits ?? [];
+    const submittedFeedbacks = portalOverview.feedbacks ?? [];
+    const activeVisitId = feedbackVisitId || eligibleVisits[0]?.id || '';
+
+    const StarPicker = ({
+      label,
+      value,
+      onChange,
+    }: {
+      label: string;
+      value: number;
+      onChange: (n: number) => void;
+    }) => (
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs font-medium text-[#1C302B]">{label}</span>
+        <div className="flex items-center gap-1">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => onChange(n)}
+              className="p-0.5 cursor-pointer"
+              aria-label={`${label} ${n} stars`}
+            >
+              <Star
+                className={`w-5 h-5 ${
+                  n <= value ? 'text-amber-400 fill-amber-400' : 'text-[#E3EBE5]'
+                }`}
+              />
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+
+    return (
+      <div className="space-y-5 max-w-4xl">
+        <PageHeader
+          title="Clinic Visit Feedback"
+          subtitle="Share ratings on your completed consultations, reception experience, and waiting time"
+        />
+
+        {(eligibleVisits.length > 0 || editingFeedback) && (
+          <Card padding="lg">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (editingFeedback) {
+                  await updatePatientFeedback(editingFeedback.id, {
+                    overallRating: fbOverall,
+                    doctorRating: fbDoctor,
+                    receptionRating: fbReception,
+                    waitingTimeRating: fbWait,
+                    comments: fbComments,
+                    isAnonymousToDoctors: fbAnonymous,
+                  });
+                  setEditingFeedback(null);
+                } else {
+                  if (!activeVisitId) return;
+                  await submitPatientFeedback({
+                    visitId: activeVisitId,
+                    overallRating: fbOverall,
+                    doctorRating: fbDoctor,
+                    receptionRating: fbReception,
+                    waitingTimeRating: fbWait,
+                    comments: fbComments,
+                    isAnonymousToDoctors: fbAnonymous,
+                  });
+                }
+                setFbComments('');
+                setFbOverall(5);
+                setFbDoctor(5);
+                setFbReception(5);
+                setFbWait(5);
+                setFbAnonymous(false);
+              }}
+              className="space-y-4"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-[#1C302B]">
+                  {editingFeedback
+                    ? 'Edit Feedback (within 48h window)'
+                    : 'Rate a Completed Clinic Visit'}
+                </h2>
+                {editingFeedback && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingFeedback(null)}
+                    className="text-xs text-[#82918A] hover:underline cursor-pointer"
+                  >
+                    Cancel edit
+                  </button>
+                )}
+              </div>
+
+              {!editingFeedback && (
+                <div>
+                  <label className="block text-xs font-medium text-[#1C302B] mb-1">
+                    Completed Visit *
+                  </label>
+                  <select
+                    required
+                    value={activeVisitId}
+                    onChange={(e) => setFeedbackVisitId(e.target.value)}
+                    className="w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm bg-white"
+                  >
+                    {eligibleVisits.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.doctor.name} ({v.doctor.specialty}) ·{' '}
+                        {v.appointment
+                          ? `${v.appointment.date} ${v.appointment.time}`
+                          : v.completedAt
+                          ? format(new Date(v.completedAt), 'yyyy-MM-dd')
+                          : 'Walk-in visit'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-[#EFF6F1]/70 border border-[#E3EBE5] p-4">
+                <StarPicker label="Overall Experience" value={fbOverall} onChange={setFbOverall} />
+                <StarPicker label="Doctor Consultation" value={fbDoctor} onChange={setFbDoctor} />
+                <StarPicker label="Reception & Check-in" value={fbReception} onChange={setFbReception} />
+                <StarPicker label="Waiting Time" value={fbWait} onChange={setFbWait} />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#1C302B] mb-1">
+                  Comments & Suggestions *
+                </label>
+                <textarea
+                  required
+                  minLength={3}
+                  rows={3}
+                  value={fbComments}
+                  onChange={(e) => setFbComments(e.target.value)}
+                  placeholder="Tell us what went well or how we can improve..."
+                  className="w-full rounded-xl border border-[#E3EBE5] px-3 py-2 text-sm"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-[#1C302B] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={fbAnonymous}
+                  onChange={(e) => setFbAnonymous(e.target.checked)}
+                  className="accent-[#073C35]"
+                />
+                Submit anonymously to doctors (clinic administration still records visit verification)
+              </label>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium cursor-pointer"
+                >
+                  {editingFeedback ? 'Update Feedback' : 'Submit Feedback'}
+                </button>
+              </div>
+            </form>
+          </Card>
+        )}
+
+        <Card>
+          <CardHeader
+            title="My Submitted Feedback"
+            subtitle="Reviews can be edited within 48 hours of submission"
+          />
+          {submittedFeedbacks.length === 0 ? (
+            <EmptyState
+              compact
+              icon={Star}
+              title="No feedback submitted yet"
+              description={
+                eligibleVisits.length > 0
+                  ? 'Use the form above to rate your completed visit.'
+                  : 'Once you complete a clinic visit, you can submit your feedback here.'
+              }
+            />
+          ) : (
+            <div className="divide-y divide-[#E3EBE5]">
+              {submittedFeedbacks.map((fb) => {
+                const within48h =
+                  Date.now() - new Date(fb.submittedAt).getTime() <= 48 * 3600 * 1000;
+                return (
+                  <div key={fb.id} className="p-5 space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-sm text-[#1C302B]">
+                          {fb.doctor?.name ?? 'Clinic Visit'}
+                        </span>
+                        <StatusBadge label={`${fb.overallRating} / 5 ★`} tone="success" />
+                        {fb.isAnonymousToDoctors && (
+                          <StatusBadge label="Anonymous to Doctor" tone="neutral" />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[#82918A] tabular-nums">
+                          {format(new Date(fb.submittedAt), 'MMM d, yyyy')}
+                        </span>
+                        {within48h && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingFeedback(fb);
+                              setFbOverall(fb.overallRating);
+                              setFbDoctor(fb.doctorRating ?? 5);
+                              setFbReception(fb.receptionRating);
+                              setFbWait(fb.waitingTimeRating);
+                              setFbComments(fb.comments);
+                              setFbAnonymous(fb.isAnonymousToDoctors);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E3EBE5] hover:bg-[#EFF6F1] text-[11px] font-medium cursor-pointer"
+                          >
+                            <Edit3 className="w-3 h-3" />
+                            Edit
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-sm text-[#1C302B]">{fb.comments}</p>
+                    <p className="text-[11px] text-[#82918A]">
+                      Doctor: {fb.doctorRating ?? '—'}/5 · Reception: {fb.receptionRating}/5 ·
+                      Waiting Time: {fb.waitingTimeRating}/5
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
       </div>
     );
   }

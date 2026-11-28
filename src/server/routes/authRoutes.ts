@@ -31,7 +31,7 @@ const registerSchema = z.object({
   name: z.string().min(2).max(100),
   email: z.string().email(),
   password: z.string().min(8, 'Password must be at least 8 characters').max(128),
-  role: z.enum(['ADMIN', 'RECEPTIONIST', 'DOCTOR', 'LAB_TECHNICIAN', 'PATIENT']),
+  role: z.enum(['ADMIN', 'RECEPTIONIST', 'DOCTOR', 'LAB_TECHNICIAN', 'PHARMACIST', 'PATIENT']),
   doctorId: z.string().optional(),
   specialty: z.string().optional(),
   room: z.string().optional(),
@@ -583,7 +583,7 @@ router.patch(
       const schema = z.object({
         active: z.boolean().optional(),
         role: z
-          .enum(['ADMIN', 'RECEPTIONIST', 'DOCTOR', 'LAB_TECHNICIAN', 'PATIENT'])
+          .enum(['ADMIN', 'RECEPTIONIST', 'DOCTOR', 'LAB_TECHNICIAN', 'PHARMACIST', 'PATIENT'])
           .optional(),
       });
       const parsed = schema.safeParse(req.body);

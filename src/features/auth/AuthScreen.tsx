@@ -306,7 +306,7 @@ export function AuthScreen() {
           </button>
 
           <p className="text-[11px] text-center text-[#82918A] pt-1">
-            Role-based access enforced for Admin, Receptionist, Doctor, Lab Technician, and Patient accounts.
+            Role-based access enforced for Admin, Receptionist, Doctor, Lab Technician, Pharmacist, and Patient accounts.
           </p>
         </form>
       </div>

@@ -16,6 +16,14 @@ import { CampaignsPage } from './features/campaigns/CampaignsPage';
 import { ReportsPage } from './features/reports/ReportsPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { LaboratoryPage } from './features/laboratory/LaboratoryPage';
+import { PharmacyPage } from './features/pharmacy/PharmacyPage';
+import { QueuePage } from './features/queue/QueuePage';
+import {
+  ConsultationsPage,
+  DoctorPrescriptionsView,
+} from './features/consultations/ConsultationsPage';
+import { CertificatesPage } from './features/certificates/CertificatesPage';
+import { FeedbackPage } from './features/feedback/FeedbackPage';
 import { PatientPortalPage } from './features/portal/PatientPortalPages';
 
 function ClinicShell() {
@@ -42,6 +50,7 @@ function ClinicShell() {
   const role = authUser?.role ?? 'ADMIN';
   const isPatient = role === 'PATIENT';
   const isLabTech = role === 'LAB_TECHNICIAN';
+  const isPharmacist = role === 'PHARMACIST';
   const isClinicalStaff =
     role === 'ADMIN' || role === 'RECEPTIONIST' || role === 'DOCTOR';
 
@@ -56,20 +65,60 @@ function ClinicShell() {
       return <LaboratoryPage />;
     }
 
+    if (isPharmacist) {
+      if (activeRoute === 'inbox') return <InboxPage />;
+      if (activeRoute === 'settings') return <SettingsPage />;
+      return <PharmacyPage />;
+    }
+
     switch (activeRoute) {
       case 'dashboard':
         return <DashboardPage />;
       case 'inbox':
         return <InboxPage />;
+      case 'queue':
+        return <QueuePage />;
       case 'patients':
         return <PatientsPage />;
       case 'appointments':
         return <AppointmentsPage />;
       case 'schedule':
         return <SchedulePage />;
+      case 'consultations':
+        return role === 'ADMIN' || role === 'DOCTOR' ? (
+          <ConsultationsPage />
+        ) : (
+          <DashboardPage />
+        );
+      case 'prescriptions':
+        return role === 'ADMIN' || role === 'DOCTOR' ? (
+          <DoctorPrescriptionsView />
+        ) : (
+          <DashboardPage />
+        );
       case 'laboratory':
         return role === 'ADMIN' || role === 'DOCTOR' ? (
           <LaboratoryPage />
+        ) : (
+          <DashboardPage />
+        );
+      case 'pharmacy_dashboard':
+      case 'pharmacy_inventory':
+      case 'pharmacy_prescriptions':
+      case 'pharmacy_dispensing':
+      case 'pharmacy_stock':
+      case 'pharmacy_suppliers':
+      case 'pharmacy_reports':
+        return role === 'ADMIN' ? <PharmacyPage /> : <DashboardPage />;
+      case 'certificates':
+        return role === 'ADMIN' || role === 'DOCTOR' ? (
+          <CertificatesPage />
+        ) : (
+          <DashboardPage />
+        );
+      case 'feedback':
+        return role === 'ADMIN' || role === 'DOCTOR' ? (
+          <FeedbackPage />
         ) : (
           <DashboardPage />
         );

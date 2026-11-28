@@ -4,15 +4,31 @@ export type NavRoute =
   | 'patients'
   | 'appointments'
   | 'schedule'
+  | 'queue'
+  | 'consultations'
+  | 'prescriptions'
   | 'laboratory'
+  | 'certificates'
+  | 'feedback'
   | 'campaigns'
   | 'reports'
   | 'settings'
+  | 'pharmacy_dashboard'
+  | 'pharmacy_inventory'
+  | 'pharmacy_prescriptions'
+  | 'pharmacy_dispensing'
+  | 'pharmacy_stock'
+  | 'pharmacy_suppliers'
+  | 'pharmacy_reports'
   | 'portal_dashboard'
   | 'portal_health'
   | 'portal_appointments'
   | 'portal_book'
+  | 'portal_queue'
   | 'portal_labs'
+  | 'portal_prescriptions'
+  | 'portal_certificates'
+  | 'portal_feedback'
   | 'portal_notifications'
   | 'portal_profile';
 
@@ -21,6 +37,7 @@ export type StaffRole =
   | 'RECEPTIONIST'
   | 'DOCTOR'
   | 'LAB_TECHNICIAN'
+  | 'PHARMACIST'
   | 'PATIENT';
 
 export type AppointmentStatus =
@@ -216,6 +233,9 @@ export interface ClinicAnalytics {
   pendingLabOrders?: number;
   underReviewLabOrders?: number;
   releasedLabOrders?: number;
+  waitingQueueCount?: number;
+  pendingPrescriptionsCount?: number;
+  lowStockMedicinesCount?: number;
   appointmentTrends: Array<{
     day: string;
     date: string;
@@ -571,6 +591,436 @@ export interface HealthProfileBundle {
   };
 }
 
+// ==========================================
+// PHARMACY, QUEUE, CERTIFICATES & FEEDBACK
+// ==========================================
+
+export type DosageForm =
+  | 'TABLET'
+  | 'CAPSULE'
+  | 'SYRUP'
+  | 'INJECTION'
+  | 'CREAM'
+  | 'OINTMENT'
+  | 'DROPS'
+  | 'INHALER'
+  | 'POWDER'
+  | 'OTHER';
+
+export type PrescriptionStatus =
+  | 'PENDING'
+  | 'UNDER_REVIEW'
+  | 'PARTIALLY_DISPENSED'
+  | 'DISPENSED'
+  | 'CANCELLED';
+
+export type StockTransactionType =
+  | 'STOCK_RECEIVED'
+  | 'STOCK_DISPENSED'
+  | 'STOCK_ADJUSTED'
+  | 'STOCK_EXPIRED'
+  | 'STOCK_DAMAGED'
+  | 'STOCK_RETURNED';
+
+export interface MedicineCategory {
+  id: string;
+  name: string;
+  description: string;
+  active: boolean;
+  _count?: { medicines: number };
+}
+
+export interface Supplier {
+  id: string;
+  name: string;
+  contactPerson: string;
+  phone: string;
+  email: string;
+  address: string;
+  notes: string;
+  active: boolean;
+  batchCount?: number;
+  totalUnitsReceived?: number;
+  lastReceivedDate?: string | null;
+}
+
+export interface MedicineBatch {
+  id: string;
+  medicineId: string;
+  supplierId?: string | null;
+  batchNumber: string;
+  quantityReceived: number;
+  availableQuantity: number;
+  purchasePriceCents: number;
+  expiryDate: string;
+  receivedDate: string;
+  notes: string;
+  expiryStatus?: 'ACTIVE' | 'NEAR_EXPIRY' | 'EXPIRED';
+  medicine?: {
+    id: string;
+    name: string;
+    genericName?: string;
+    strength: string;
+    unitOfMeasurement?: string;
+    category?: MedicineCategory;
+  };
+  supplier?: { id: string; name: string; phone?: string } | null;
+}
+
+export interface Medicine {
+  id: string;
+  name: string;
+  genericName: string;
+  brandName: string;
+  categoryId: string;
+  category: MedicineCategory;
+  description: string;
+  strength: string;
+  dosageForm: DosageForm;
+  unitOfMeasurement: string;
+  reorderLevel: number;
+  storageInstructions: string;
+  requiresPrescription: boolean;
+  active: boolean;
+  archivedAt?: string | null;
+  batches: MedicineBatch[];
+  availableStock: number;
+  expiredStock: number;
+  nearestExpiry: string | null;
+  isLowStock: boolean;
+}
+
+export interface StockTransaction {
+  id: string;
+  medicineId: string;
+  batchId?: string | null;
+  type: StockTransactionType;
+  quantity: number;
+  balanceAfter: number;
+  reason: string;
+  referenceId?: string | null;
+  createdAt: string;
+  medicine?: { id: string; name: string; strength: string; unitOfMeasurement?: string };
+  batch?: { id: string; batchNumber: string; expiryDate?: string } | null;
+  user?: { id: string; name: string } | null;
+}
+
+export interface PrescriptionItem {
+  id: string;
+  prescriptionId: string;
+  medicineId?: string | null;
+  medicineName: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  quantityPrescribed: number;
+  quantityDispensed: number;
+  instructions: string;
+  availableStock?: number;
+  availableBatches?: Array<{
+    id: string;
+    batchNumber: string;
+    availableQuantity: number;
+    expiryDate: string;
+  }>;
+}
+
+export interface DispensingItem {
+  id: string;
+  dispensingId: string;
+  prescriptionItemId: string;
+  medicineId: string;
+  batchId: string;
+  quantityDispensed: number;
+  unitPriceCents: number;
+  medicine?: { id: string; name: string; strength: string; unitOfMeasurement?: string };
+  batch?: { id: string; batchNumber: string; expiryDate: string };
+}
+
+export interface Dispensing {
+  id: string;
+  receiptNumber: string;
+  prescriptionId: string;
+  patientId: string;
+  pharmacistId?: string | null;
+  dispensedAt: string;
+  notes: string;
+  patient?: { id: string; name: string; email?: string; phone?: string };
+  pharmacist?: { id: string; name: string } | null;
+  prescription?: {
+    id: string;
+    prescriptionNumber: string;
+    status?: string;
+    doctor?: { id: string; name: string };
+  };
+  items: DispensingItem[];
+}
+
+export interface Prescription {
+  id: string;
+  prescriptionNumber: string;
+  patientId: string;
+  doctorId: string;
+  consultationId?: string | null;
+  visitId?: string | null;
+  appointmentId?: string | null;
+  prescriptionDate: string;
+  status: PrescriptionStatus;
+  notes: string;
+  pharmacistConcern: string;
+  concernFlaggedAt?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+  patient?: { id: string; name: string; email: string; phone: string; dateOfBirth: string };
+  doctor: { id: string; name: string; specialty: string; room?: string };
+  reviewedBy?: { id: string; name: string } | null;
+  concernFlaggedBy?: { id: string; name: string } | null;
+  items: PrescriptionItem[];
+  dispensings?: Dispensing[];
+}
+
+export interface PharmacyOverview {
+  totalMedicines: number;
+  totalUnitsInStock: number;
+  pendingPrescriptions: number;
+  dispensedToday: number;
+  lowStockCount: number;
+  nearExpiryCount: number;
+  expiredWithStockCount: number;
+  lowStockMedicines: Array<{
+    id: string;
+    name: string;
+    genericName: string;
+    strength: string;
+    category: string;
+    availableQuantity: number;
+    reorderLevel: number;
+    unitOfMeasurement: string;
+  }>;
+  nearExpiryBatches: MedicineBatch[];
+  expiredBatchesWithStock: MedicineBatch[];
+  recentDispensings: Dispensing[];
+  recentTransactions: StockTransaction[];
+}
+
+export interface PharmacyReportBundle {
+  inventoryReport: Array<{
+    id: string;
+    name: string;
+    genericName: string;
+    category: string;
+    strength: string;
+    dosageForm: string;
+    availableQuantity: number;
+    expiredQuantity: number;
+    reorderLevel: number;
+    status: 'ADEQUATE' | 'LOW_STOCK' | 'ARCHIVED';
+  }>;
+  expiryReport: MedicineBatch[];
+  stockMovements: StockTransaction[];
+  dispensingHistory: Dispensing[];
+  prescriptionStatusBreakdown: Record<string, number>;
+  totalPrescriptions: number;
+}
+
+export type QueuePriority = 'NORMAL' | 'PRIORITY' | 'URGENT';
+export type QueueStatus =
+  | 'WAITING'
+  | 'CALLED'
+  | 'IN_CONSULTATION'
+  | 'COMPLETED'
+  | 'SKIPPED'
+  | 'CANCELLED';
+
+export interface QueueEntry {
+  id: string;
+  queueNumber: string;
+  queueDate: string;
+  patientId: string;
+  doctorId?: string | null;
+  visitId: string;
+  appointmentId?: string | null;
+  priority: QueuePriority;
+  position: number;
+  status: QueueStatus;
+  isWalkIn: boolean;
+  reason: string;
+  checkedInAt: string;
+  calledAt?: string | null;
+  consultationStartAt?: string | null;
+  completedAt?: string | null;
+  waitingMinutes?: number | null;
+  patient?: { id: string; name: string; phone: string; email?: string; dateOfBirth?: string };
+  doctor?: { id: string; name: string; specialty: string; room: string } | null;
+  appointment?: { id: string; date?: string; time: string; category: string; status?: string } | null;
+  visit?: {
+    id: string;
+    flowStatus: FlowStatus;
+    consultation?: Consultation | null;
+  } | null;
+}
+
+export interface QueueHistoryItem {
+  id: string;
+  queueEntryId: string;
+  fromStatus?: string | null;
+  toStatus: string;
+  action: string;
+  actorName: string;
+  notes: string;
+  createdAt: string;
+  queueEntry?: {
+    queueNumber: string;
+    patient: { name: string };
+  };
+}
+
+export interface QueueBoardBundle {
+  date: string;
+  entries: QueueEntry[];
+  summary: {
+    waiting: number;
+    called: number;
+    inConsultation: number;
+    completed: number;
+    skipped: number;
+    cancelled: number;
+    averageWaitMinutes: number;
+  };
+  history: QueueHistoryItem[];
+}
+
+export type CertificateTemplateType =
+  | 'SICK_LEAVE'
+  | 'FITNESS_FOR_WORK'
+  | 'SCHOOL_EXCUSE'
+  | 'MEDICAL_ATTENDANCE'
+  | 'CUSTOM';
+
+export interface CertificateTemplate {
+  type: CertificateTemplateType;
+  label: string;
+  defaultTitle: string;
+  defaultStatement: string;
+}
+
+export interface MedicalCertificate {
+  id: string;
+  certificateNumber: string;
+  patientId: string;
+  doctorId: string;
+  visitId?: string | null;
+  consultationId?: string | null;
+  appointmentId?: string | null;
+  templateType: CertificateTemplateType;
+  title: string;
+  consultationDate: string;
+  issueDate: string;
+  restDays?: number | null;
+  absenceFrom?: string | null;
+  absenceTo?: string | null;
+  medicalStatement: string;
+  doctorProfessionalDetails: string;
+  signatureText: string;
+  createdAt: string;
+  patient?: { id: string; name: string; email: string; phone: string; dateOfBirth: string };
+  doctor: { id: string; name: string; specialty: string; room: string };
+  consultation?: { id: string; diagnosis: string; chiefComplaint: string } | null;
+}
+
+export interface ClinicalVisitBundle {
+  id: string;
+  appointmentId?: string | null;
+  patientId: string;
+  doctorId: string;
+  visitType: 'APPOINTMENT' | 'WALK_IN' | string;
+  isWalkIn: boolean;
+  flowStatus: FlowStatus;
+  checkedInAt?: string | null;
+  consultationStartAt?: string | null;
+  completedAt?: string | null;
+  waitingMinutes?: number | null;
+  patient: { id: string; name: string; email: string; phone: string; dateOfBirth: string };
+  doctor: { id: string; name: string; specialty: string; room: string };
+  appointment?: {
+    id: string;
+    date: string;
+    time: string;
+    category: string;
+    status: string;
+    notes?: string | null;
+  } | null;
+  queueEntry?: {
+    id: string;
+    queueNumber: string;
+    priority: QueuePriority;
+    status: QueueStatus;
+    reason: string;
+  } | null;
+  consultation?: Consultation | null;
+  prescriptions: Prescription[];
+  medicalCertificates: MedicalCertificate[];
+}
+
+export interface PatientFeedbackItem {
+  id: string;
+  visitId: string;
+  appointmentId?: string | null;
+  doctorId?: string | null;
+  overallRating: number;
+  doctorRating?: number | null;
+  receptionRating: number;
+  waitingTimeRating: number;
+  comments: string;
+  isAnonymousToDoctors: boolean;
+  adminNotes: string;
+  reviewedAt?: string | null;
+  submittedAt: string;
+  patientName?: string;
+  doctor?: { id: string; name: string; specialty: string } | null;
+  appointment?: { id: string; date: string; time: string; category: string } | null;
+  visit?: { id: string; visitType: string; completedAt?: string | null } | null;
+  reviewedBy?: { id: string; name: string } | null;
+}
+
+export interface FeedbackDashboardBundle {
+  feedbacks: PatientFeedbackItem[];
+  analytics: {
+    totalSubmissions: number;
+    averageOverall: number;
+    averageDoctor: number;
+    averageReception: number;
+    averageWaitingTime: number;
+    ratingDistribution: Array<{
+      stars: number;
+      label: string;
+      count: number;
+      percentage: number;
+    }>;
+    trendSeries: Array<{
+      date: string;
+      averageRating: number;
+      submissions: number;
+    }>;
+    doctorBreakdown: Array<{
+      doctorId: string;
+      doctorName: string;
+      specialty: string;
+      count: number;
+      averageDoctorRating: number;
+      averageOverallRating: number;
+    }>;
+  };
+}
+
+export interface EligibleFeedbackVisit {
+  id: string;
+  visitType: string;
+  completedAt?: string | null;
+  doctor: { id: string; name: string; specialty: string };
+  appointment?: { id: string; date: string; time: string; category: string } | null;
+}
+
 export interface PortalOverview {
   patient: {
     id: string;
@@ -603,6 +1053,12 @@ export interface PortalOverview {
   labOrders: LabOrder[];
   releasedReports: ReleasedLabReportItem[];
   notifications: PatientNotification[];
+  prescriptions?: Prescription[];
+  medicalCertificates?: MedicalCertificate[];
+  feedbacks?: PatientFeedbackItem[];
+  eligibleFeedbackVisits?: EligibleFeedbackVisit[];
+  activeQueueEntry?: QueueEntry | null;
+  patientsAhead?: number;
   requirePatientBookingApproval: boolean;
 }
 
@@ -612,4 +1068,5 @@ export interface ToastItem {
   description?: string;
   variant?: 'success' | 'info' | 'warning' | 'error';
 }
+
 

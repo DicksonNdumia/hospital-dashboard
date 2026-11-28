@@ -7,6 +7,7 @@ export type StaffRole =
   | 'RECEPTIONIST'
   | 'DOCTOR'
   | 'LAB_TECHNICIAN'
+  | 'PHARMACIST'
   | 'PATIENT';
 
 export interface AuthUser {

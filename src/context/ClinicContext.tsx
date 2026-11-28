@@ -14,11 +14,17 @@ import {
   BloodGroup,
   Campaign,
   CampaignStatus,
+  CertificateTemplate,
+  CertificateTemplateType,
   ClinicAnalytics,
   ClinicSettings,
+  ClinicalVisitBundle,
   Conversation,
+  Dispensing,
   Doctor,
   DoctorSchedule,
+  DosageForm,
+  FeedbackDashboardBundle,
   FlowStatus,
   GenderIdentity,
   HealthProfileBundle,
@@ -28,12 +34,26 @@ import {
   LabResultFlag,
   LabTechnicianOption,
   LabTest,
+  MedicalCertificate,
+  Medicine,
+  MedicineBatch,
+  MedicineCategory,
   NavRoute,
   NotificationPreference,
   Patient,
+  PharmacyOverview,
+  PharmacyReportBundle,
   PortalOverview,
+  Prescription,
+  QueueBoardBundle,
+  QueueEntry,
+  QueuePriority,
+  QueueStatus,
   StaffAccount,
   StaffRole,
+  StockTransaction,
+  StockTransactionType,
+  Supplier,
   ToastItem,
 } from '../types/clinic';
 import {
@@ -47,6 +67,7 @@ import {
 function defaultRouteForRole(role: StaffRole): NavRoute {
   if (role === 'PATIENT') return 'portal_dashboard';
   if (role === 'LAB_TECHNICIAN') return 'laboratory';
+  if (role === 'PHARMACIST') return 'pharmacy_dashboard';
   return 'dashboard';
 }
 
@@ -437,6 +458,173 @@ interface ClinicContextValue {
     }
   ) => Promise<HealthProfileBundle>;
 
+  // Pharmacy Management
+  pharmacyOverview: PharmacyOverview | null;
+  medicineCategories: MedicineCategory[];
+  medicines: Medicine[];
+  medicineBatches: MedicineBatch[];
+  suppliers: Supplier[];
+  prescriptions: Prescription[];
+  dispensings: Dispensing[];
+  stockTransactions: StockTransaction[];
+  createMedicineCategory: (data: { name: string; description?: string }) => Promise<void>;
+  saveMedicine: (data: {
+    id?: string;
+    name: string;
+    genericName: string;
+    brandName?: string;
+    categoryId: string;
+    description?: string;
+    strength: string;
+    dosageForm: DosageForm;
+    unitOfMeasurement: string;
+    reorderLevel: number;
+    storageInstructions?: string;
+    requiresPrescription: boolean;
+  }) => Promise<void>;
+  toggleArchiveMedicine: (id: string) => Promise<void>;
+  saveSupplier: (data: {
+    id?: string;
+    name: string;
+    contactPerson?: string;
+    phone: string;
+    email?: string;
+    address?: string;
+    notes?: string;
+    active?: boolean;
+  }) => Promise<void>;
+  receiveMedicineBatch: (data: {
+    medicineId: string;
+    supplierId?: string | null;
+    batchNumber: string;
+    quantityReceived: number;
+    purchasePriceCents?: number;
+    expiryDate: string;
+    receivedDate?: string;
+    notes?: string;
+  }) => Promise<void>;
+  adjustBatchStock: (data: {
+    batchId: string;
+    type: Exclude<StockTransactionType, 'STOCK_RECEIVED' | 'STOCK_DISPENSED'>;
+    quantity: number;
+    reason: string;
+  }) => Promise<void>;
+  createPrescription: (data: {
+    patientId: string;
+    consultationId?: string | null;
+    visitId?: string | null;
+    appointmentId?: string | null;
+    notes?: string;
+    items: Array<{
+      medicineId?: string | null;
+      medicineName: string;
+      dosage: string;
+      frequency: string;
+      duration: string;
+      quantityPrescribed: number;
+      instructions?: string;
+    }>;
+  }) => Promise<Prescription>;
+  updateDoctorPrescription: (
+    prescriptionId: string,
+    data: { notes?: string; resolveConcern?: boolean; status?: 'CANCELLED' }
+  ) => Promise<void>;
+  reviewPrescription: (
+    prescriptionId: string,
+    action: 'MARK_UNDER_REVIEW' | 'FLAG_CONCERN' | 'CLEAR_CONCERN',
+    pharmacistConcern?: string
+  ) => Promise<void>;
+  dispensePrescription: (
+    prescriptionId: string,
+    data: {
+      notes?: string;
+      items: Array<{ prescriptionItemId: string; quantity: number; batchId?: string | null }>;
+    }
+  ) => Promise<Dispensing>;
+  downloadPrescriptionPdf: (prescriptionId: string, fallbackName?: string) => Promise<void>;
+  downloadDispensingReceiptPdf: (dispensingId: string, fallbackName?: string) => Promise<void>;
+  fetchPharmacyReports: (params?: {
+    fromDate?: string;
+    toDate?: string;
+  }) => Promise<PharmacyReportBundle>;
+
+  // Queue Management & Consultations
+  queueBoard: QueueBoardBundle | null;
+  consultationsList: ClinicalVisitBundle[];
+  refreshQueueBoard: (params?: { date?: string; doctorId?: string }) => Promise<void>;
+  checkInToQueue: (data: {
+    appointmentId?: string | null;
+    patientId?: string | null;
+    doctorId?: string | null;
+    priority?: QueuePriority;
+    reason?: string;
+  }) => Promise<void>;
+  callNextInQueue: (doctorId?: string | null) => Promise<void>;
+  transitionQueueEntry: (
+    entryId: string,
+    targetStatus: QueueStatus,
+    extra?: { notes?: string; chiefComplaint?: string; clinicalNotes?: string; diagnosis?: string; followUpPlan?: string }
+  ) => Promise<void>;
+  reorderQueueEntry: (data: {
+    entryId: string;
+    priority?: QueuePriority;
+    direction?: 'UP' | 'DOWN';
+  }) => Promise<void>;
+  saveVisitConsultation: (
+    visitId: string,
+    data: {
+      chiefComplaint?: string;
+      clinicalNotes?: string;
+      diagnosis?: string;
+      followUpPlan?: string;
+      completeVisit?: boolean;
+    }
+  ) => Promise<void>;
+
+  // Medical Certificates
+  certificates: MedicalCertificate[];
+  certificateTemplates: CertificateTemplate[];
+  issueMedicalCertificate: (data: {
+    patientId: string;
+    visitId?: string | null;
+    consultationId?: string | null;
+    appointmentId?: string | null;
+    templateType: CertificateTemplateType;
+    title: string;
+    consultationDate: string;
+    restDays?: number | null;
+    absenceFrom?: string | null;
+    absenceTo?: string | null;
+    medicalStatement: string;
+    doctorProfessionalDetails?: string;
+    signatureText?: string;
+  }) => Promise<MedicalCertificate>;
+  downloadMedicalCertificate: (certId: string, fallbackName?: string) => Promise<void>;
+
+  // Patient Feedback
+  feedbackDashboard: FeedbackDashboardBundle | null;
+  submitPatientFeedback: (data: {
+    visitId: string;
+    overallRating: number;
+    doctorRating?: number | null;
+    receptionRating: number;
+    waitingTimeRating: number;
+    comments: string;
+    isAnonymousToDoctors?: boolean;
+  }) => Promise<void>;
+  updatePatientFeedback: (
+    feedbackId: string,
+    data: {
+      overallRating?: number;
+      doctorRating?: number | null;
+      receptionRating?: number;
+      waitingTimeRating?: number;
+      comments?: string;
+      isAnonymousToDoctors?: boolean;
+    }
+  ) => Promise<void>;
+  saveAdminFeedbackNotes: (feedbackId: string, adminNotes: string) => Promise<void>;
+
   totalUnreadMessages: number;
   unreadPortalNotificationsCount: number;
   getPatientById: (id: string) => Patient | undefined;
@@ -473,6 +661,20 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
     doctors: Doctor[];
     requirePatientBookingApproval: boolean;
   } | null>(null);
+  const [pharmacyOverview, setPharmacyOverview] = useState<PharmacyOverview | null>(null);
+  const [medicineCategories, setMedicineCategories] = useState<MedicineCategory[]>([]);
+  const [medicines, setMedicines] = useState<Medicine[]>([]);
+  const [medicineBatches, setMedicineBatches] = useState<MedicineBatch[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
+  const [dispensings, setDispensings] = useState<Dispensing[]>([]);
+  const [stockTransactions, setStockTransactions] = useState<StockTransaction[]>([]);
+  const [queueBoard, setQueueBoard] = useState<QueueBoardBundle | null>(null);
+  const [consultationsList, setConsultationsList] = useState<ClinicalVisitBundle[]>([]);
+  const [certificates, setCertificates] = useState<MedicalCertificate[]>([]);
+  const [certificateTemplates, setCertificateTemplates] = useState<CertificateTemplate[]>([]);
+  const [feedbackDashboard, setFeedbackDashboard] =
+    useState<FeedbackDashboardBundle | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const [activeConversationId, setActiveConversationId] = useState<string>('');
@@ -587,6 +789,48 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      if (role === 'PHARMACIST') {
+        const [
+          overviewRes,
+          catsRes,
+          medsRes,
+          batchesRes,
+          suppliersRes,
+          rxRes,
+          dispRes,
+          txRes,
+          conversationsRes,
+          settingsRes,
+        ] = await Promise.all([
+          apiRequest<PharmacyOverview>('/api/pharmacy/overview'),
+          apiRequest<{ categories: MedicineCategory[] }>('/api/pharmacy/categories'),
+          apiRequest<{ medicines: Medicine[] }>('/api/pharmacy/medicines?includeArchived=true'),
+          apiRequest<{ batches: MedicineBatch[] }>('/api/pharmacy/batches'),
+          apiRequest<{ suppliers: Supplier[] }>('/api/pharmacy/suppliers'),
+          apiRequest<{ prescriptions: Prescription[] }>('/api/pharmacy/prescriptions'),
+          apiRequest<{ dispensings: Dispensing[] }>('/api/pharmacy/dispensings'),
+          apiRequest<{ transactions: StockTransaction[] }>('/api/pharmacy/transactions'),
+          apiRequest<{ conversations: Conversation[] }>('/api/conversations'),
+          apiRequest<{ settings: ClinicSettings | null }>('/api/settings'),
+        ]);
+        setPharmacyOverview(overviewRes);
+        setMedicineCategories(catsRes.categories);
+        setMedicines(medsRes.medicines);
+        setMedicineBatches(batchesRes.batches);
+        setSuppliers(suppliersRes.suppliers);
+        setPrescriptions(rxRes.prescriptions);
+        setDispensings(dispRes.dispensings);
+        setStockTransactions(txRes.transactions);
+        setConversations(conversationsRes.conversations);
+        if (settingsRes.settings) setSettings(settingsRes.settings);
+        setActiveConversationId((prev) =>
+          prev && conversationsRes.conversations.some((c) => c.id === prev)
+            ? prev
+            : conversationsRes.conversations[0]?.id ?? ''
+        );
+        return;
+      }
+
       // Clinical Staff: ADMIN, RECEPTIONIST, DOCTOR
       const [
         doctorsRes,
@@ -598,6 +842,7 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
         settingsRes,
         labTestsRes,
         labOrdersRes,
+        queueRes,
       ] = await Promise.all([
         apiRequest<{ doctors: Doctor[] }>('/api/doctors'),
         apiRequest<{ items: Patient[] }>('/api/patients?limit=100'),
@@ -608,6 +853,7 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
         apiRequest<{ settings: ClinicSettings | null }>('/api/settings'),
         apiRequest<{ tests: LabTest[] }>('/api/lab/tests'),
         apiRequest<{ orders: LabOrder[] }>('/api/lab/orders'),
+        apiRequest<QueueBoardBundle>('/api/queue'),
       ]);
 
       setDoctors(doctorsRes.doctors);
@@ -618,6 +864,7 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
       setAnalytics(analyticsRes);
       setLabTests(labTestsRes.tests);
       setLabOrders(labOrdersRes.orders);
+      setQueueBoard(queueRes);
       if (settingsRes.settings) setSettings(settingsRes.settings);
 
       setActiveConversationId((prev) => {
@@ -631,19 +878,60 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (role === 'ADMIN' || role === 'DOCTOR') {
-        const techsRes = await apiRequest<{ technicians: LabTechnicianOption[] }>(
-          '/api/lab/technicians'
-        );
+        const [
+          techsRes,
+          consultsRes,
+          rxRes,
+          medsRes,
+          certsRes,
+          templatesRes,
+          fbRes,
+        ] = await Promise.all([
+          apiRequest<{ technicians: LabTechnicianOption[] }>('/api/lab/technicians'),
+          apiRequest<{ visits: ClinicalVisitBundle[] }>('/api/flow/consultations'),
+          apiRequest<{ prescriptions: Prescription[] }>('/api/pharmacy/prescriptions'),
+          apiRequest<{ medicines: Medicine[] }>('/api/pharmacy/medicines'),
+          apiRequest<{ certificates: MedicalCertificate[] }>('/api/certificates'),
+          apiRequest<{ templates: CertificateTemplate[] }>('/api/certificates/templates'),
+          apiRequest<FeedbackDashboardBundle>('/api/feedback'),
+        ]);
         setLabTechnicians(techsRes.technicians);
+        setConsultationsList(consultsRes.visits);
+        setPrescriptions(rxRes.prescriptions);
+        setMedicines(medsRes.medicines);
+        setCertificates(certsRes.certificates);
+        setCertificateTemplates(templatesRes.templates);
+        setFeedbackDashboard(fbRes);
       }
 
       if (role === 'ADMIN') {
-        const [usersRes, auditRes] = await Promise.all([
+        const [
+          usersRes,
+          auditRes,
+          pharmOverviewRes,
+          catsRes,
+          batchesRes,
+          suppliersRes,
+          dispRes,
+          txRes,
+        ] = await Promise.all([
           apiRequest<{ users: StaffAccount[] }>('/api/auth/users'),
           apiRequest<{ logs: AuditLogEntry[] }>('/api/audit-logs'),
+          apiRequest<PharmacyOverview>('/api/pharmacy/overview'),
+          apiRequest<{ categories: MedicineCategory[] }>('/api/pharmacy/categories'),
+          apiRequest<{ batches: MedicineBatch[] }>('/api/pharmacy/batches'),
+          apiRequest<{ suppliers: Supplier[] }>('/api/pharmacy/suppliers'),
+          apiRequest<{ dispensings: Dispensing[] }>('/api/pharmacy/dispensings'),
+          apiRequest<{ transactions: StockTransaction[] }>('/api/pharmacy/transactions'),
         ]);
         setStaffAccounts(usersRes.users);
         setAuditLogs(auditRes.logs);
+        setPharmacyOverview(pharmOverviewRes);
+        setMedicineCategories(catsRes.categories);
+        setMedicineBatches(batchesRes.batches);
+        setSuppliers(suppliersRes.suppliers);
+        setDispensings(dispRes.dispensings);
+        setStockTransactions(txRes.transactions);
       }
     } catch (err) {
       addToast({
@@ -662,6 +950,26 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
       refreshAllData();
     }
   }, [authStatus, refreshAllData]);
+
+  // Periodic polling (10s) when viewing live Queue or Patient Queue Status
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || !authUser) return;
+    if (activeRoute !== 'queue' && activeRoute !== 'portal_queue') return;
+
+    const interval = setInterval(() => {
+      if (authUser.role === 'PATIENT') {
+        apiRequest<PortalOverview>('/api/portal/overview')
+          .then((res) => setPortalOverview(res))
+          .catch(() => undefined);
+      } else {
+        apiRequest<QueueBoardBundle>('/api/queue')
+          .then((res) => setQueueBoard(res))
+          .catch(() => undefined);
+      }
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [authStatus, authUser, activeRoute]);
 
   const setupInitialAdmin = useCallback(
     async (input: { name: string; email: string; password: string }) => {
@@ -759,6 +1067,19 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
     setLabTechnicians([]);
     setPortalOverview(null);
     setPortalBookingOptions(null);
+    setPharmacyOverview(null);
+    setMedicineCategories([]);
+    setMedicines([]);
+    setMedicineBatches([]);
+    setSuppliers([]);
+    setPrescriptions([]);
+    setDispensings([]);
+    setStockTransactions([]);
+    setQueueBoard(null);
+    setConsultationsList([]);
+    setCertificates([]);
+    setCertificateTemplates([]);
+    setFeedbackDashboard(null);
   }, []);
 
   const getPatientById = useCallback(
@@ -2093,6 +2414,597 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
     [mutateHealthProfile]
   );
 
+  // ==========================================
+  // PHARMACY OPERATIONS
+  // ==========================================
+
+  const createMedicineCategory = useCallback(
+    async (data: { name: string; description?: string }) => {
+      try {
+        await apiRequest('/api/pharmacy/categories', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        });
+        addToast({ title: 'Medicine category added', description: data.name, variant: 'success' });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Category creation failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const saveMedicine = useCallback(
+    async (data: Parameters<ClinicContextValue['saveMedicine']>[0]) => {
+      try {
+        if (data.id) {
+          await apiRequest(`/api/pharmacy/medicines/${data.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify(data),
+          });
+          addToast({ title: 'Medicine updated', description: data.name, variant: 'success' });
+        } else {
+          await apiRequest('/api/pharmacy/medicines', {
+            method: 'POST',
+            body: JSON.stringify(data),
+          });
+          addToast({ title: 'Medicine registered', description: data.name, variant: 'success' });
+        }
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Medicine save failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const toggleArchiveMedicine = useCallback(
+    async (id: string) => {
+      try {
+        const res = await apiRequest<{ medicine: Medicine }>(
+          `/api/pharmacy/medicines/${id}/archive`,
+          { method: 'POST' }
+        );
+        addToast({
+          title: res.medicine.active ? 'Medicine restored' : 'Medicine archived',
+          description: res.medicine.name,
+          variant: 'info',
+        });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Archive failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const saveSupplier = useCallback(
+    async (data: Parameters<ClinicContextValue['saveSupplier']>[0]) => {
+      try {
+        if (data.id) {
+          await apiRequest(`/api/pharmacy/suppliers/${data.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify(data),
+          });
+          addToast({ title: 'Supplier updated', description: data.name, variant: 'success' });
+        } else {
+          await apiRequest('/api/pharmacy/suppliers', {
+            method: 'POST',
+            body: JSON.stringify(data),
+          });
+          addToast({ title: 'Supplier registered', description: data.name, variant: 'success' });
+        }
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Supplier save failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const receiveMedicineBatch = useCallback(
+    async (data: Parameters<ClinicContextValue['receiveMedicineBatch']>[0]) => {
+      try {
+        await apiRequest('/api/pharmacy/batches', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        });
+        addToast({
+          title: 'Stock batch received',
+          description: `Batch ${data.batchNumber} (+${data.quantityReceived})`,
+          variant: 'success',
+        });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Stock receipt failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const adjustBatchStock = useCallback(
+    async (data: Parameters<ClinicContextValue['adjustBatchStock']>[0]) => {
+      try {
+        await apiRequest('/api/pharmacy/stock-adjust', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        });
+        addToast({ title: 'Stock adjustment recorded', variant: 'success' });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Stock adjustment rejected',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const createPrescription = useCallback(
+    async (data: Parameters<ClinicContextValue['createPrescription']>[0]) => {
+      try {
+        const res = await apiRequest<{ prescription: Prescription }>(
+          '/api/pharmacy/prescriptions',
+          { method: 'POST', body: JSON.stringify(data) }
+        );
+        addToast({
+          title: 'Prescription issued',
+          description: res.prescription.prescriptionNumber,
+          variant: 'success',
+        });
+        await refreshAllData();
+        return res.prescription;
+      } catch (err) {
+        addToast({
+          title: 'Prescription failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const updateDoctorPrescription = useCallback(
+    async (
+      prescriptionId: string,
+      data: { notes?: string; resolveConcern?: boolean; status?: 'CANCELLED' }
+    ) => {
+      try {
+        await apiRequest(`/api/pharmacy/prescriptions/${prescriptionId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(data),
+        });
+        addToast({
+          title:
+            data.status === 'CANCELLED'
+              ? 'Prescription cancelled'
+              : 'Prescription updated',
+          variant: data.status === 'CANCELLED' ? 'warning' : 'success',
+        });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Prescription update failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const reviewPrescription = useCallback(
+    async (
+      prescriptionId: string,
+      action: 'MARK_UNDER_REVIEW' | 'FLAG_CONCERN' | 'CLEAR_CONCERN',
+      pharmacistConcern?: string
+    ) => {
+      try {
+        await apiRequest(`/api/pharmacy/prescriptions/${prescriptionId}/review`, {
+          method: 'POST',
+          body: JSON.stringify({ action, pharmacistConcern }),
+        });
+        addToast({
+          title:
+            action === 'FLAG_CONCERN'
+              ? 'Clinical concern flagged for doctor'
+              : 'Prescription review updated',
+          variant: action === 'FLAG_CONCERN' ? 'warning' : 'info',
+        });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Review update failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const dispensePrescription = useCallback(
+    async (
+      prescriptionId: string,
+      data: {
+        notes?: string;
+        items: Array<{ prescriptionItemId: string; quantity: number; batchId?: string | null }>;
+      }
+    ) => {
+      try {
+        const res = await apiRequest<{ dispensing: Dispensing }>(
+          `/api/pharmacy/prescriptions/${prescriptionId}/dispense`,
+          { method: 'POST', body: JSON.stringify(data) }
+        );
+        addToast({
+          title: 'Medication dispensed',
+          description: `Receipt ${res.dispensing.receiptNumber}`,
+          variant: 'success',
+        });
+        await refreshAllData();
+        return res.dispensing;
+      } catch (err) {
+        addToast({
+          title: 'Dispensing rejected',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const downloadPrescriptionPdf = useCallback(
+    async (prescriptionId: string, fallbackName?: string) => {
+      try {
+        await apiDownloadBlob(
+          `/api/pharmacy/prescriptions/${prescriptionId}/pdf`,
+          fallbackName
+        );
+      } catch (err) {
+        addToast({
+          title: 'Download failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+      }
+    },
+    [addToast]
+  );
+
+  const downloadDispensingReceiptPdf = useCallback(
+    async (dispensingId: string, fallbackName?: string) => {
+      try {
+        await apiDownloadBlob(
+          `/api/pharmacy/dispensings/${dispensingId}/receipt-pdf`,
+          fallbackName
+        );
+      } catch (err) {
+        addToast({
+          title: 'Download failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+      }
+    },
+    [addToast]
+  );
+
+  const fetchPharmacyReports = useCallback(
+    async (params?: { fromDate?: string; toDate?: string }) => {
+      const qs = new URLSearchParams();
+      if (params?.fromDate) qs.set('fromDate', params.fromDate);
+      if (params?.toDate) qs.set('toDate', params.toDate);
+      const q = qs.toString();
+      return apiRequest<PharmacyReportBundle>(
+        `/api/pharmacy/reports${q ? `?${q}` : ''}`
+      );
+    },
+    []
+  );
+
+  // ==========================================
+  // QUEUE & CONSULTATION OPERATIONS
+  // ==========================================
+
+  const refreshQueueBoard = useCallback(
+    async (params?: { date?: string; doctorId?: string }) => {
+      const qs = new URLSearchParams();
+      if (params?.date) qs.set('date', params.date);
+      if (params?.doctorId) qs.set('doctorId', params.doctorId);
+      const q = qs.toString();
+      const res = await apiRequest<QueueBoardBundle>(`/api/queue${q ? `?${q}` : ''}`);
+      setQueueBoard(res);
+    },
+    []
+  );
+
+  const checkInToQueue = useCallback(
+    async (data: Parameters<ClinicContextValue['checkInToQueue']>[0]) => {
+      try {
+        const res = await apiRequest<{ entry: QueueEntry }>('/api/queue/check-in', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        });
+        addToast({
+          title: `Checked in: ${res.entry.queueNumber}`,
+          description: res.entry.patient?.name,
+          variant: 'success',
+        });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Queue check-in failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const callNextInQueue = useCallback(
+    async (doctorId?: string | null) => {
+      try {
+        const res = await apiRequest<{ entry: QueueEntry }>('/api/queue/call-next', {
+          method: 'POST',
+          body: JSON.stringify({ doctorId: doctorId || undefined }),
+        });
+        addToast({
+          title: `Calling ${res.entry.queueNumber}`,
+          description: res.entry.patient?.name,
+          variant: 'info',
+        });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Call next failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'warning',
+        });
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const transitionQueueEntry = useCallback(
+    async (
+      entryId: string,
+      targetStatus: QueueStatus,
+      extra?: {
+        notes?: string;
+        chiefComplaint?: string;
+        clinicalNotes?: string;
+        diagnosis?: string;
+        followUpPlan?: string;
+      }
+    ) => {
+      try {
+        await apiRequest(`/api/queue/${entryId}/transition`, {
+          method: 'POST',
+          body: JSON.stringify({ targetStatus, ...extra }),
+        });
+        addToast({
+          title: `Queue status: ${targetStatus.replace(/_/g, ' ')}`,
+          variant: targetStatus === 'COMPLETED' ? 'success' : 'info',
+        });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Queue transition rejected',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const reorderQueueEntry = useCallback(
+    async (data: {
+      entryId: string;
+      priority?: QueuePriority;
+      direction?: 'UP' | 'DOWN';
+    }) => {
+      try {
+        await apiRequest('/api/queue/reorder', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        });
+        addToast({ title: 'Queue updated', variant: 'info' });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Queue reorder failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const saveVisitConsultation = useCallback(
+    async (
+      visitId: string,
+      data: Parameters<ClinicContextValue['saveVisitConsultation']>[1]
+    ) => {
+      try {
+        await apiRequest(`/api/flow/visits/${visitId}/consultation`, {
+          method: 'PATCH',
+          body: JSON.stringify(data),
+        });
+        addToast({
+          title: data.completeVisit
+            ? 'Consultation completed'
+            : 'Consultation notes saved',
+          variant: 'success',
+        });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Consultation save failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  // ==========================================
+  // MEDICAL CERTIFICATES
+  // ==========================================
+
+  const issueMedicalCertificate = useCallback(
+    async (data: Parameters<ClinicContextValue['issueMedicalCertificate']>[0]) => {
+      try {
+        const res = await apiRequest<{ certificate: MedicalCertificate }>(
+          '/api/certificates',
+          { method: 'POST', body: JSON.stringify(data) }
+        );
+        addToast({
+          title: 'Medical certificate issued',
+          description: res.certificate.certificateNumber,
+          variant: 'success',
+        });
+        await refreshAllData();
+        return res.certificate;
+      } catch (err) {
+        addToast({
+          title: 'Certificate issuance failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const downloadMedicalCertificate = useCallback(
+    async (certId: string, fallbackName?: string) => {
+      try {
+        await apiDownloadBlob(`/api/certificates/${certId}/download`, fallbackName);
+      } catch (err) {
+        addToast({
+          title: 'Certificate download denied',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+      }
+    },
+    [addToast]
+  );
+
+  // ==========================================
+  // PATIENT FEEDBACK
+  // ==========================================
+
+  const submitPatientFeedback = useCallback(
+    async (data: Parameters<ClinicContextValue['submitPatientFeedback']>[0]) => {
+      try {
+        await apiRequest('/api/feedback', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        });
+        addToast({
+          title: 'Thank you for your feedback!',
+          description: 'Your visit review has been recorded.',
+          variant: 'success',
+        });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Feedback submission failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const updatePatientFeedback = useCallback(
+    async (
+      feedbackId: string,
+      data: Parameters<ClinicContextValue['updatePatientFeedback']>[1]
+    ) => {
+      try {
+        await apiRequest(`/api/feedback/${feedbackId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(data),
+        });
+        addToast({ title: 'Feedback updated', variant: 'success' });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Feedback update failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const saveAdminFeedbackNotes = useCallback(
+    async (feedbackId: string, adminNotes: string) => {
+      try {
+        await apiRequest(`/api/feedback/${feedbackId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ adminNotes }),
+        });
+        addToast({ title: 'Review notes saved', variant: 'success' });
+        await refreshAllData();
+      } catch (err) {
+        addToast({
+          title: 'Save failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
   const totalUnreadMessages = useMemo(
     () => conversations.reduce((acc, c) => acc + c.unreadCount, 0),
     [conversations]
@@ -2197,6 +3109,43 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
     verifyMedication,
     deleteMedication,
     addClinicalNote,
+    pharmacyOverview,
+    medicineCategories,
+    medicines,
+    medicineBatches,
+    suppliers,
+    prescriptions,
+    dispensings,
+    stockTransactions,
+    createMedicineCategory,
+    saveMedicine,
+    toggleArchiveMedicine,
+    saveSupplier,
+    receiveMedicineBatch,
+    adjustBatchStock,
+    createPrescription,
+    updateDoctorPrescription,
+    reviewPrescription,
+    dispensePrescription,
+    downloadPrescriptionPdf,
+    downloadDispensingReceiptPdf,
+    fetchPharmacyReports,
+    queueBoard,
+    consultationsList,
+    refreshQueueBoard,
+    checkInToQueue,
+    callNextInQueue,
+    transitionQueueEntry,
+    reorderQueueEntry,
+    saveVisitConsultation,
+    certificates,
+    certificateTemplates,
+    issueMedicalCertificate,
+    downloadMedicalCertificate,
+    feedbackDashboard,
+    submitPatientFeedback,
+    updatePatientFeedback,
+    saveAdminFeedbackNotes,
     totalUnreadMessages,
     unreadPortalNotificationsCount,
     getPatientById,

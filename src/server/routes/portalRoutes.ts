@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../db.ts';
 import { type AuthenticatedRequest, requireAuth, requireRole } from '../auth.ts';
 import { writeAuditLog } from '../audit.ts';
+import { format } from 'date-fns';
 import { getAvailableDoctorSlots, validateSchedulingRules } from '../scheduling.ts';
 
 const router = Router();
@@ -64,83 +65,182 @@ router.get(
         return;
       }
 
-      const [patient, appointments, labOrders, notifications, settings] =
-        await Promise.all([
-          prisma.patient.findUnique({
-            where: { id: patientId },
-            include: {
-              assignedDoctor: {
-                select: { id: true, name: true, specialty: true, room: true },
+      const todayStr = format(new Date(), 'yyyy-MM-dd');
+
+      const [
+        patient,
+        appointments,
+        labOrders,
+        notifications,
+        settings,
+        prescriptions,
+        medicalCertificates,
+        feedbacks,
+        eligibleFeedbackVisits,
+        myQueueEntries,
+      ] = await Promise.all([
+        prisma.patient.findUnique({
+          where: { id: patientId },
+          include: {
+            assignedDoctor: {
+              select: { id: true, name: true, specialty: true, room: true },
+            },
+            notificationPreference: true,
+            healthProfile: true,
+            _count: {
+              select: {
+                measurements: true,
+                allergies: true,
+                medicalConditions: true,
               },
-              notificationPreference: true,
-              healthProfile: true,
-              _count: {
-                select: {
-                  measurements: true,
-                  allergies: true,
-                  medicalConditions: true,
+            },
+          },
+        }),
+        prisma.appointment.findMany({
+          where: { patientId },
+          orderBy: [{ date: 'desc' }, { time: 'desc' }],
+          include: {
+            doctor: {
+              select: { id: true, name: true, specialty: true, room: true },
+            },
+            visit: true,
+          },
+        }),
+        prisma.labOrder.findMany({
+          where: { patientId },
+          orderBy: { createdAt: 'desc' },
+          include: {
+            labTest: true,
+            doctor: {
+              select: { id: true, name: true, specialty: true },
+            },
+            approvedBy: {
+              select: { id: true, name: true },
+            },
+            results: { orderBy: { createdAt: 'asc' } },
+            reports: {
+              orderBy: { createdAt: 'desc' },
+              select: {
+                id: true,
+                labOrderId: true,
+                patientId: true,
+                title: true,
+                originalFileName: true,
+                mimeType: true,
+                fileSize: true,
+                createdAt: true,
+              },
+            },
+          },
+        }),
+        prisma.patientNotification.findMany({
+          where: { patientId },
+          orderBy: { createdAt: 'desc' },
+          include: {
+            campaign: {
+              select: {
+                id: true,
+                name: true,
+                audience: true,
+                scheduledDate: true,
+                messageTemplate: true,
+              },
+            },
+          },
+        }),
+        prisma.clinicSetting.findUnique({ where: { id: 'default' } }),
+        prisma.prescription.findMany({
+          where: { patientId },
+          orderBy: { createdAt: 'desc' },
+          include: {
+            doctor: { select: { id: true, name: true, specialty: true, room: true } },
+            items: true,
+            dispensings: {
+              orderBy: { dispensedAt: 'desc' },
+              include: {
+                pharmacist: { select: { id: true, name: true } },
+                items: {
+                  include: {
+                    medicine: { select: { id: true, name: true, strength: true } },
+                    batch: { select: { id: true, batchNumber: true, expiryDate: true } },
+                  },
                 },
               },
             },
-          }),
-          prisma.appointment.findMany({
-            where: { patientId },
-            orderBy: [{ date: 'desc' }, { time: 'desc' }],
-            include: {
-              doctor: {
-                select: { id: true, name: true, specialty: true, room: true },
-              },
-              visit: true,
-            },
-          }),
-          prisma.labOrder.findMany({
-            where: { patientId },
-            orderBy: { createdAt: 'desc' },
-            include: {
-              labTest: true,
-              doctor: {
-                select: { id: true, name: true, specialty: true },
-              },
-              approvedBy: {
-                select: { id: true, name: true },
-              },
-              results: { orderBy: { createdAt: 'asc' } },
-              reports: {
-                orderBy: { createdAt: 'desc' },
-                select: {
-                  id: true,
-                  labOrderId: true,
-                  patientId: true,
-                  title: true,
-                  originalFileName: true,
-                  mimeType: true,
-                  fileSize: true,
-                  createdAt: true,
-                },
-              },
-            },
-          }),
-          prisma.patientNotification.findMany({
-            where: { patientId },
-            orderBy: { createdAt: 'desc' },
-            include: {
-              campaign: {
-                select: {
-                  id: true,
-                  name: true,
-                  audience: true,
-                  scheduledDate: true,
-                  messageTemplate: true,
-                },
-              },
-            },
-          }),
-          prisma.clinicSetting.findUnique({ where: { id: 'default' } }),
-        ]);
+          },
+        }),
+        prisma.medicalCertificate.findMany({
+          where: { patientId },
+          orderBy: [{ issueDate: 'desc' }, { createdAt: 'desc' }],
+          include: {
+            doctor: { select: { id: true, name: true, specialty: true, room: true } },
+          },
+        }),
+        prisma.patientFeedback.findMany({
+          where: { patientId },
+          orderBy: { submittedAt: 'desc' },
+          include: {
+            doctor: { select: { id: true, name: true, specialty: true } },
+            appointment: { select: { id: true, date: true, time: true, category: true } },
+            visit: { select: { id: true, visitType: true, completedAt: true } },
+          },
+        }),
+        prisma.patientVisit.findMany({
+          where: {
+            patientId,
+            feedback: null,
+            OR: [{ flowStatus: 'SEEN' }, { appointment: { status: 'COMPLETED' } }],
+          },
+          orderBy: { completedAt: 'desc' },
+          include: {
+            doctor: { select: { id: true, name: true, specialty: true } },
+            appointment: { select: { id: true, date: true, time: true, category: true } },
+          },
+        }),
+        prisma.queueEntry.findMany({
+          where: { patientId, queueDate: todayStr },
+          orderBy: { checkedInAt: 'desc' },
+          include: {
+            doctor: { select: { id: true, name: true, specialty: true, room: true } },
+            appointment: { select: { id: true, date: true, time: true, category: true } },
+          },
+        }),
+      ]);
 
       if (!patient || patient.status === 'Archived') {
         res.status(404).json({ error: 'Patient profile is unavailable' });
         return;
+      }
+
+      const activeQueueEntry =
+        myQueueEntries.find((e) =>
+          ['WAITING', 'CALLED', 'IN_CONSULTATION', 'SKIPPED'].includes(e.status)
+        ) ??
+        myQueueEntries[0] ??
+        null;
+
+      let patientsAhead = 0;
+      if (activeQueueEntry && activeQueueEntry.status === 'WAITING') {
+        const waitingScope = await prisma.queueEntry.findMany({
+          where: {
+            queueDate: todayStr,
+            status: { in: ['WAITING', 'CALLED'] },
+            ...(activeQueueEntry.doctorId ? { doctorId: activeQueueEntry.doctorId } : {}),
+          },
+          select: { id: true, status: true, priority: true, position: true, checkedInAt: true },
+        });
+        const priorityWeight: Record<string, number> = { URGENT: 0, PRIORITY: 1, NORMAL: 2 };
+        const statusRank: Record<string, number> = { CALLED: 0, WAITING: 1 };
+        waitingScope.sort((a, b) => {
+          const sr = (statusRank[a.status] ?? 9) - (statusRank[b.status] ?? 9);
+          if (sr !== 0) return sr;
+          const pr = (priorityWeight[a.priority] ?? 2) - (priorityWeight[b.priority] ?? 2);
+          if (pr !== 0) return pr;
+          if (a.position !== b.position) return a.position - b.position;
+          return a.checkedInAt.getTime() - b.checkedInAt.getTime();
+        });
+        const idx = waitingScope.findIndex((e) => e.id === activeQueueEntry.id);
+        patientsAhead = idx > 0 ? idx : 0;
       }
 
       // Mask unreleased lab results/reports for patient safety
@@ -221,6 +321,12 @@ router.get(
         labOrders: safeLabOrders,
         releasedReports,
         notifications,
+        prescriptions,
+        medicalCertificates,
+        feedbacks,
+        eligibleFeedbackVisits,
+        activeQueueEntry,
+        patientsAhead,
         requirePatientBookingApproval: settings?.requirePatientBookingApproval ?? true,
       });
     } catch (error) {

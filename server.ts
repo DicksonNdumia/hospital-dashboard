@@ -14,6 +14,10 @@ import analyticsRoutes from './src/server/routes/analyticsRoutes.ts';
 import labRoutes from './src/server/routes/labRoutes.ts';
 import portalRoutes from './src/server/routes/portalRoutes.ts';
 import healthProfileRoutes from './src/server/routes/healthProfileRoutes.ts';
+import pharmacyRoutes from './src/server/routes/pharmacyRoutes.ts';
+import queueRoutes from './src/server/routes/queueRoutes.ts';
+import certificateRoutes from './src/server/routes/certificateRoutes.ts';
+import feedbackRoutes from './src/server/routes/feedbackRoutes.ts';
 import { ensureSeeded } from './src/server/seedClinicData.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -44,6 +48,10 @@ async function startServer() {
   app.use('/api/lab', labRoutes);
   app.use('/api/portal', portalRoutes);
   app.use('/api/health-profiles', healthProfileRoutes);
+  app.use('/api/pharmacy', pharmacyRoutes);
+  app.use('/api/queue', queueRoutes);
+  app.use('/api/certificates', certificateRoutes);
+  app.use('/api/feedback', feedbackRoutes);
   app.use('/api', analyticsRoutes);
 
   // Unknown API route handler

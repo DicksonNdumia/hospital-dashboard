@@ -6,7 +6,7 @@ import { hashPassword } from './auth.ts';
 
 async function ensureSchemaTablesExist(): Promise<void> {
   const existing = await prisma.$queryRaw<Array<{ name: string }>>`
-    SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'PatientHealthProfile' LIMIT 1
+    SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'PatientFeedback' LIMIT 1
   `;
   if (existing.length > 0) {
     return;
@@ -49,9 +49,24 @@ const SYSTEM_ROLES = [
     description: 'Manage lab test catalog, sample collection, result entry, and PDF report uploads',
   },
   {
-    name: 'PATIENT',
-    description: 'Self-service patient portal for appointments, released lab reports, profile, and notifications',
+    name: 'PHARMACIST',
+    description: 'Manage medicine inventory, suppliers, batch stock, prescription review, and dispensing',
   },
+  {
+    name: 'PATIENT',
+    description: 'Self-service patient portal for appointments, released lab reports, prescriptions, certificates, queue, feedback, and profile',
+  },
+];
+
+const STANDARD_MEDICINE_CATEGORIES = [
+  { name: 'Analgesics & Antipyretics', description: 'Pain relief and fever management medications' },
+  { name: 'Antibiotics & Anti-infectives', description: 'Bacterial, viral, and fungal infection treatments' },
+  { name: 'Cardiovascular', description: 'Antihypertensives, lipid-lowering, and cardiac agents' },
+  { name: 'Endocrine & Diabetes', description: 'Glycemic control, thyroid, and hormonal therapy' },
+  { name: 'Respiratory & Allergy', description: 'Bronchodilators, antihistamines, and inhaled steroids' },
+  { name: 'Gastrointestinal', description: 'Antacids, PPIs, antiemetics, and GI motility agents' },
+  { name: 'Dermatological', description: 'Topical creams, ointments, and skin therapies' },
+  { name: 'Vitamins & Supplements', description: 'Essential micronutrients and electrolyte support' },
 ];
 
 const STANDARD_LAB_TESTS = [
@@ -190,6 +205,14 @@ export async function ensureSeeded(): Promise<void> {
   if (labTestCount === 0) {
     await prisma.labTest.createMany({
       data: STANDARD_LAB_TESTS,
+    });
+  }
+
+  // Seed standard medicine categories if empty (no fake medicines, patients, or doctors)
+  const medCategoryCount = await prisma.medicineCategory.count();
+  if (medCategoryCount === 0) {
+    await prisma.medicineCategory.createMany({
+      data: STANDARD_MEDICINE_CATEGORIES,
     });
   }
 }

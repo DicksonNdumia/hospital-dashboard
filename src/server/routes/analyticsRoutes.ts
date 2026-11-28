@@ -28,6 +28,9 @@ router.get(
         pendingLabOrders,
         underReviewLabOrders,
         releasedLabOrders,
+        waitingQueueCount,
+        pendingPrescriptionsCount,
+        activeMedicinesWithBatches,
       ] = await Promise.all([
         prisma.appointment.findMany({
           where: { date: todayStr },
@@ -55,7 +58,27 @@ router.get(
         prisma.labOrder.count({
           where: { status: 'RELEASED' },
         }),
+        prisma.queueEntry.count({
+          where: { queueDate: todayStr, status: { in: ['WAITING', 'CALLED'] } },
+        }),
+        prisma.prescription.count({
+          where: { status: { in: ['PENDING', 'UNDER_REVIEW', 'PARTIALLY_DISPENSED'] } },
+        }),
+        prisma.medicine.findMany({
+          where: { active: true },
+          include: {
+            batches: {
+              where: { expiryDate: { gte: todayStr }, availableQuantity: { gt: 0 } },
+              select: { availableQuantity: true },
+            },
+          },
+        }),
       ]);
+
+      const lowStockMedicinesCount = activeMedicinesWithBatches.filter((m) => {
+        const qty = m.batches.reduce((s, b) => s + b.availableQuantity, 0);
+        return qty <= m.reorderLevel;
+      }).length;
 
     const nonCancelledToday = todayAppointments.filter(
       (a) => a.status !== 'CANCELLED'
@@ -140,6 +163,9 @@ router.get(
         pendingLabOrders,
         underReviewLabOrders,
         releasedLabOrders,
+        waitingQueueCount,
+        pendingPrescriptionsCount,
+        lowStockMedicinesCount,
         appointmentTrends,
         doctorWorkload,
       });
