@@ -9,6 +9,7 @@ export type NavRoute =
   | 'reports'
   | 'settings'
   | 'portal_dashboard'
+  | 'portal_health'
   | 'portal_appointments'
   | 'portal_book'
   | 'portal_labs'
@@ -387,6 +388,189 @@ export interface ReleasedLabReportItem extends LabReport {
   status: LabOrderStatus;
 }
 
+export type BloodGroup =
+  | 'A_POS'
+  | 'A_NEG'
+  | 'B_POS'
+  | 'B_NEG'
+  | 'AB_POS'
+  | 'AB_NEG'
+  | 'O_POS'
+  | 'O_NEG'
+  | 'UNKNOWN';
+
+export type GenderIdentity =
+  | 'FEMALE'
+  | 'MALE'
+  | 'NON_BINARY'
+  | 'OTHER'
+  | 'PREFER_NOT_TO_SAY';
+
+export type RecordSource = 'PATIENT_REPORTED' | 'CLINICIAN_RECORDED';
+
+export type VerificationStatus = 'PATIENT_REPORTED' | 'PENDING_REVIEW' | 'VERIFIED';
+
+export interface PatientHealthProfileData {
+  id: string;
+  patientId: string;
+  bloodGroup: BloodGroup;
+  bloodGroupSource: RecordSource;
+  bloodGroupStatus: VerificationStatus;
+  bloodGroupVerifiedById?: string | null;
+  bloodGroupVerifiedBy?: { id: string; name: string } | null;
+  bloodGroupVerifiedAt?: string | null;
+  previousSurgeries: string;
+  familyMedicalHistory: string;
+  relevantMedicalHistory: string;
+  lifestyleNotes: string;
+  historySource: RecordSource;
+  historyStatus: VerificationStatus;
+  historyVerifiedById?: string | null;
+  historyVerifiedBy?: { id: string; name: string } | null;
+  historyVerifiedAt?: string | null;
+  lastUpdatedById?: string | null;
+  lastUpdatedBy?: { id: string; name: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PatientMeasurement {
+  id: string;
+  patientId: string;
+  recordedById?: string | null;
+  recordedBy?: { id: string; name: string } | null;
+  doctorId?: string | null;
+  doctor?: { id: string; name: string; specialty: string } | null;
+  weightKg?: number | null;
+  heightCm?: number | null;
+  bmi?: number | null;
+  bloodPressureSystolic?: number | null;
+  bloodPressureDiastolic?: number | null;
+  temperatureCelsius?: number | null;
+  notes: string;
+  source: RecordSource;
+  verificationStatus: VerificationStatus;
+  verifiedById?: string | null;
+  verifiedBy?: { id: string; name: string } | null;
+  verifiedAt?: string | null;
+  measuredAt: string;
+  createdAt: string;
+}
+
+export interface PatientAllergy {
+  id: string;
+  patientId: string;
+  allergen: string;
+  reaction: string;
+  severity: 'MILD' | 'MODERATE' | 'SEVERE';
+  notes: string;
+  source: RecordSource;
+  verificationStatus: VerificationStatus;
+  createdById?: string | null;
+  createdBy?: { id: string; name: string } | null;
+  verifiedById?: string | null;
+  verifiedBy?: { id: string; name: string } | null;
+  verifiedByDoctor?: { id: string; name: string } | null;
+  verifiedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MedicalCondition {
+  id: string;
+  patientId: string;
+  conditionName: string;
+  diagnosedDate: string;
+  status: 'ACTIVE' | 'MANAGED' | 'RESOLVED';
+  notes: string;
+  source: RecordSource;
+  verificationStatus: VerificationStatus;
+  createdById?: string | null;
+  createdBy?: { id: string; name: string } | null;
+  verifiedById?: string | null;
+  verifiedBy?: { id: string; name: string } | null;
+  verifiedByDoctor?: { id: string; name: string } | null;
+  verifiedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PatientMedication {
+  id: string;
+  patientId: string;
+  medicationName: string;
+  dosage: string;
+  frequency: string;
+  prescribedBy: string;
+  startDate: string;
+  active: boolean;
+  notes: string;
+  source: RecordSource;
+  verificationStatus: VerificationStatus;
+  createdById?: string | null;
+  createdBy?: { id: string; name: string } | null;
+  verifiedById?: string | null;
+  verifiedBy?: { id: string; name: string } | null;
+  verifiedByDoctor?: { id: string; name: string } | null;
+  verifiedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ClinicalNoteItem {
+  id: string;
+  patientId: string;
+  doctorId?: string | null;
+  doctor?: { id: string; name: string; specialty: string } | null;
+  authorId?: string | null;
+  author?: { id: string; name: string } | null;
+  authorName: string;
+  title: string;
+  noteType: 'CLINICAL_VERIFICATION' | 'DIAGNOSIS' | 'FOLLOW_UP' | 'GENERAL';
+  content: string;
+  diagnosisCode: string;
+  verificationStatus: VerificationStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HealthProfileBundle {
+  patient: {
+    id: string;
+    userId?: string | null;
+    name: string;
+    email: string;
+    phone: string;
+    dateOfBirth: string;
+    genderIdentity?: GenderIdentity | null;
+    sexAssignedAtBirth: string;
+    residentialAddress: string;
+    emergencyContactName: string;
+    emergencyContactPhone: string;
+    emergencyContactRelationship: string;
+    insuranceProvider: string;
+    memberId: string;
+    assignedDoctorId?: string | null;
+    assignedDoctor?: {
+      id: string;
+      name: string;
+      specialty: string;
+      room: string;
+    } | null;
+    status: string;
+  };
+  healthProfile: PatientHealthProfileData;
+  measurements: PatientMeasurement[];
+  allergies: PatientAllergy[];
+  medicalConditions: MedicalCondition[];
+  medications: PatientMedication[];
+  clinicalNotes: ClinicalNoteItem[];
+  completeness: {
+    percentage: number;
+    missingFields: string[];
+  };
+}
+
 export interface PortalOverview {
   patient: {
     id: string;
@@ -394,6 +578,12 @@ export interface PortalOverview {
     email: string;
     phone: string;
     dateOfBirth: string;
+    genderIdentity?: GenderIdentity | null;
+    sexAssignedAtBirth?: string;
+    residentialAddress?: string;
+    emergencyContactName?: string;
+    emergencyContactPhone?: string;
+    emergencyContactRelationship?: string;
     insuranceProvider: string;
     memberId: string;
     status: string;
@@ -403,6 +593,10 @@ export interface PortalOverview {
       specialty: string;
       room: string;
     } | null;
+  };
+  healthProfileCompleteness?: {
+    percentage: number;
+    missingFields: string[];
   };
   notificationPreference: NotificationPreference;
   appointments: Appointment[];

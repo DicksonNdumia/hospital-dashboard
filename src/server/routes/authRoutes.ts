@@ -226,6 +226,9 @@ router.post('/patient-register', async (req, res) => {
               campaignAnnouncements: true,
             },
           },
+          healthProfile: {
+            create: {},
+          },
         },
       });
 
@@ -488,6 +491,9 @@ router.post(
                     labReportAlerts: true,
                     campaignAnnouncements: true,
                   },
+                },
+                healthProfile: {
+                  create: {},
                 },
               },
             });

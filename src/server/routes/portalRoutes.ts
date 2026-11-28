@@ -73,6 +73,14 @@ router.get(
                 select: { id: true, name: true, specialty: true, room: true },
               },
               notificationPreference: true,
+              healthProfile: true,
+              _count: {
+                select: {
+                  measurements: true,
+                  allergies: true,
+                  medicalConditions: true,
+                },
+              },
             },
           }),
           prisma.appointment.findMany({
@@ -160,6 +168,31 @@ router.get(
         }))
       );
 
+      const missingFields: string[] = [];
+      if (!patient.genderIdentity) missingFields.push('Gender identity');
+      if (!patient.residentialAddress.trim()) missingFields.push('Residential address');
+      if (!patient.emergencyContactName.trim() || !patient.emergencyContactPhone.trim()) {
+        missingFields.push('Emergency contact');
+      }
+      if (!patient.healthProfile || patient.healthProfile.bloodGroup === 'UNKNOWN') {
+        missingFields.push('Blood group');
+      }
+      if (patient._count.measurements === 0) {
+        missingFields.push('Baseline measurements');
+      }
+      if (
+        !patient.healthProfile?.relevantMedicalHistory.trim() &&
+        !patient.healthProfile?.previousSurgeries.trim() &&
+        patient._count.allergies === 0 &&
+        patient._count.medicalConditions === 0
+      ) {
+        missingFields.push('Medical history or allergies');
+      }
+      const healthProfileCompleteness = {
+        percentage: Math.round(((6 - missingFields.length) / 6) * 100),
+        missingFields,
+      };
+
       res.json({
         patient: {
           id: patient.id,
@@ -167,11 +200,18 @@ router.get(
           email: patient.email,
           phone: patient.phone,
           dateOfBirth: patient.dateOfBirth,
+          genderIdentity: patient.genderIdentity,
+          sexAssignedAtBirth: patient.sexAssignedAtBirth,
+          residentialAddress: patient.residentialAddress,
+          emergencyContactName: patient.emergencyContactName,
+          emergencyContactPhone: patient.emergencyContactPhone,
+          emergencyContactRelationship: patient.emergencyContactRelationship,
           insuranceProvider: patient.insuranceProvider,
           memberId: patient.memberId,
           status: patient.status,
           assignedDoctor: patient.assignedDoctor,
         },
+        healthProfileCompleteness,
         notificationPreference: patient.notificationPreference ?? {
           appointmentUpdates: true,
           labReportAlerts: true,

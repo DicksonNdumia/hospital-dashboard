@@ -11,6 +11,7 @@ import {
   AppointmentStatus,
   AuditLogEntry,
   AuthUser,
+  BloodGroup,
   Campaign,
   CampaignStatus,
   ClinicAnalytics,
@@ -19,6 +20,8 @@ import {
   Doctor,
   DoctorSchedule,
   FlowStatus,
+  GenderIdentity,
+  HealthProfileBundle,
   LabOrder,
   LabOrderStatus,
   LabPriority,
@@ -295,6 +298,144 @@ interface ClinicContextValue {
   }) => Promise<void>;
   markNotificationRead: (notificationId: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
+
+  // Patient Health Profile operations
+  fetchHealthProfile: (patientId: string) => Promise<HealthProfileBundle>;
+  updatePersonalHealthProfile: (
+    patientId: string,
+    data: {
+      name?: string;
+      email?: string;
+      phone?: string;
+      dateOfBirth?: string;
+      genderIdentity?: GenderIdentity | null;
+      sexAssignedAtBirth?: string;
+      residentialAddress?: string;
+      emergencyContactName?: string;
+      emergencyContactPhone?: string;
+      emergencyContactRelationship?: string;
+      insuranceProvider?: string;
+      memberId?: string;
+    }
+  ) => Promise<HealthProfileBundle>;
+  updateClinicalHealthInfo: (
+    patientId: string,
+    data: {
+      bloodGroup?: BloodGroup;
+      previousSurgeries?: string;
+      familyMedicalHistory?: string;
+      relevantMedicalHistory?: string;
+      lifestyleNotes?: string;
+      verifyBloodGroup?: boolean;
+      verifyHistory?: boolean;
+    }
+  ) => Promise<HealthProfileBundle>;
+  recordMeasurement: (
+    patientId: string,
+    data: {
+      weightKg?: number | null;
+      heightCm?: number | null;
+      bloodPressureSystolic?: number | null;
+      bloodPressureDiastolic?: number | null;
+      temperatureCelsius?: number | null;
+      notes?: string;
+      measuredAt?: string;
+    }
+  ) => Promise<HealthProfileBundle>;
+  verifyMeasurement: (
+    patientId: string,
+    measurementId: string
+  ) => Promise<HealthProfileBundle>;
+  addAllergy: (
+    patientId: string,
+    data: {
+      allergen: string;
+      reaction?: string;
+      severity?: 'MILD' | 'MODERATE' | 'SEVERE';
+      notes?: string;
+    }
+  ) => Promise<HealthProfileBundle>;
+  updateAllergy: (
+    patientId: string,
+    itemId: string,
+    data: {
+      allergen?: string;
+      reaction?: string;
+      severity?: 'MILD' | 'MODERATE' | 'SEVERE';
+      notes?: string;
+    }
+  ) => Promise<HealthProfileBundle>;
+  verifyAllergy: (patientId: string, itemId: string) => Promise<HealthProfileBundle>;
+  deleteAllergy: (patientId: string, itemId: string) => Promise<HealthProfileBundle>;
+  addMedicalCondition: (
+    patientId: string,
+    data: {
+      conditionName: string;
+      diagnosedDate?: string;
+      status?: 'ACTIVE' | 'MANAGED' | 'RESOLVED';
+      notes?: string;
+    }
+  ) => Promise<HealthProfileBundle>;
+  updateMedicalCondition: (
+    patientId: string,
+    itemId: string,
+    data: {
+      conditionName?: string;
+      diagnosedDate?: string;
+      status?: 'ACTIVE' | 'MANAGED' | 'RESOLVED';
+      notes?: string;
+    }
+  ) => Promise<HealthProfileBundle>;
+  verifyMedicalCondition: (
+    patientId: string,
+    itemId: string
+  ) => Promise<HealthProfileBundle>;
+  deleteMedicalCondition: (
+    patientId: string,
+    itemId: string
+  ) => Promise<HealthProfileBundle>;
+  addMedication: (
+    patientId: string,
+    data: {
+      medicationName: string;
+      dosage?: string;
+      frequency?: string;
+      prescribedBy?: string;
+      startDate?: string;
+      active?: boolean;
+      notes?: string;
+    }
+  ) => Promise<HealthProfileBundle>;
+  updateMedication: (
+    patientId: string,
+    itemId: string,
+    data: {
+      medicationName?: string;
+      dosage?: string;
+      frequency?: string;
+      prescribedBy?: string;
+      startDate?: string;
+      active?: boolean;
+      notes?: string;
+    }
+  ) => Promise<HealthProfileBundle>;
+  verifyMedication: (
+    patientId: string,
+    itemId: string
+  ) => Promise<HealthProfileBundle>;
+  deleteMedication: (
+    patientId: string,
+    itemId: string
+  ) => Promise<HealthProfileBundle>;
+  addClinicalNote: (
+    patientId: string,
+    data: {
+      title: string;
+      noteType?: 'CLINICAL_VERIFICATION' | 'DIAGNOSIS' | 'FOLLOW_UP' | 'GENERAL';
+      diagnosisCode?: string;
+      content: string;
+    }
+  ) => Promise<HealthProfileBundle>;
 
   totalUnreadMessages: number;
   unreadPortalNotificationsCount: number;
@@ -1694,6 +1835,264 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
     }
   }, [addToast]);
 
+  const fetchHealthProfile = useCallback(async (patientId: string) => {
+    return apiRequest<HealthProfileBundle>(`/api/health-profiles/${patientId}`);
+  }, []);
+
+  const mutateHealthProfile = useCallback(
+    async (
+      url: string,
+      method: 'PATCH' | 'POST' | 'DELETE',
+      toastTitle: string,
+      body?: unknown,
+      refreshClinic = false
+    ) => {
+      try {
+        const res = await apiRequest<HealthProfileBundle>(url, {
+          method,
+          ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+        });
+        addToast({ title: toastTitle, variant: 'success' });
+        if (refreshClinic) {
+          void refreshAllData();
+        }
+        return res;
+      } catch (err) {
+        addToast({
+          title: 'Health profile update failed',
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
+        throw err;
+      }
+    },
+    [addToast, refreshAllData]
+  );
+
+  const updatePersonalHealthProfile = useCallback(
+    async (
+      patientId: string,
+      data: Parameters<ClinicContextValue['updatePersonalHealthProfile']>[1]
+    ) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/personal`,
+        'PATCH',
+        'Personal information saved',
+        data,
+        true
+      ),
+    [mutateHealthProfile]
+  );
+
+  const updateClinicalHealthInfo = useCallback(
+    async (
+      patientId: string,
+      data: Parameters<ClinicContextValue['updateClinicalHealthInfo']>[1]
+    ) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/health`,
+        'PATCH',
+        data.verifyBloodGroup || data.verifyHistory
+          ? 'Health information verified'
+          : 'Health information saved',
+        data,
+        true
+      ),
+    [mutateHealthProfile]
+  );
+
+  const recordMeasurement = useCallback(
+    async (
+      patientId: string,
+      data: Parameters<ClinicContextValue['recordMeasurement']>[1]
+    ) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/measurements`,
+        'POST',
+        'Physical measurement recorded',
+        data,
+        true
+      ),
+    [mutateHealthProfile]
+  );
+
+  const verifyMeasurement = useCallback(
+    async (patientId: string, measurementId: string) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/measurements/${measurementId}/verify`,
+        'POST',
+        'Measurement verified'
+      ),
+    [mutateHealthProfile]
+  );
+
+  const addAllergy = useCallback(
+    async (
+      patientId: string,
+      data: Parameters<ClinicContextValue['addAllergy']>[1]
+    ) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/allergies`,
+        'POST',
+        'Allergy recorded',
+        data,
+        true
+      ),
+    [mutateHealthProfile]
+  );
+
+  const updateAllergy = useCallback(
+    async (
+      patientId: string,
+      itemId: string,
+      data: Parameters<ClinicContextValue['updateAllergy']>[2]
+    ) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/allergies/${itemId}`,
+        'PATCH',
+        'Allergy updated',
+        data
+      ),
+    [mutateHealthProfile]
+  );
+
+  const verifyAllergy = useCallback(
+    async (patientId: string, itemId: string) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/allergies/${itemId}/verify`,
+        'POST',
+        'Allergy verified'
+      ),
+    [mutateHealthProfile]
+  );
+
+  const deleteAllergy = useCallback(
+    async (patientId: string, itemId: string) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/allergies/${itemId}`,
+        'DELETE',
+        'Allergy removed',
+        undefined,
+        true
+      ),
+    [mutateHealthProfile]
+  );
+
+  const addMedicalCondition = useCallback(
+    async (
+      patientId: string,
+      data: Parameters<ClinicContextValue['addMedicalCondition']>[1]
+    ) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/conditions`,
+        'POST',
+        'Medical condition recorded',
+        data,
+        true
+      ),
+    [mutateHealthProfile]
+  );
+
+  const updateMedicalCondition = useCallback(
+    async (
+      patientId: string,
+      itemId: string,
+      data: Parameters<ClinicContextValue['updateMedicalCondition']>[2]
+    ) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/conditions/${itemId}`,
+        'PATCH',
+        'Medical condition updated',
+        data
+      ),
+    [mutateHealthProfile]
+  );
+
+  const verifyMedicalCondition = useCallback(
+    async (patientId: string, itemId: string) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/conditions/${itemId}/verify`,
+        'POST',
+        'Medical condition verified'
+      ),
+    [mutateHealthProfile]
+  );
+
+  const deleteMedicalCondition = useCallback(
+    async (patientId: string, itemId: string) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/conditions/${itemId}`,
+        'DELETE',
+        'Medical condition removed',
+        undefined,
+        true
+      ),
+    [mutateHealthProfile]
+  );
+
+  const addMedication = useCallback(
+    async (
+      patientId: string,
+      data: Parameters<ClinicContextValue['addMedication']>[1]
+    ) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/medications`,
+        'POST',
+        'Medication recorded',
+        data
+      ),
+    [mutateHealthProfile]
+  );
+
+  const updateMedication = useCallback(
+    async (
+      patientId: string,
+      itemId: string,
+      data: Parameters<ClinicContextValue['updateMedication']>[2]
+    ) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/medications/${itemId}`,
+        'PATCH',
+        'Medication updated',
+        data
+      ),
+    [mutateHealthProfile]
+  );
+
+  const verifyMedication = useCallback(
+    async (patientId: string, itemId: string) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/medications/${itemId}/verify`,
+        'POST',
+        'Medication verified'
+      ),
+    [mutateHealthProfile]
+  );
+
+  const deleteMedication = useCallback(
+    async (patientId: string, itemId: string) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/medications/${itemId}`,
+        'DELETE',
+        'Medication removed'
+      ),
+    [mutateHealthProfile]
+  );
+
+  const addClinicalNote = useCallback(
+    async (
+      patientId: string,
+      data: Parameters<ClinicContextValue['addClinicalNote']>[1]
+    ) =>
+      mutateHealthProfile(
+        `/api/health-profiles/${patientId}/clinical-notes`,
+        'POST',
+        'Clinical note saved',
+        data
+      ),
+    [mutateHealthProfile]
+  );
+
   const totalUnreadMessages = useMemo(
     () => conversations.reduce((acc, c) => acc + c.unreadCount, 0),
     [conversations]
@@ -1780,6 +2179,24 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
     updatePortalProfile,
     markNotificationRead,
     markAllNotificationsRead,
+    fetchHealthProfile,
+    updatePersonalHealthProfile,
+    updateClinicalHealthInfo,
+    recordMeasurement,
+    verifyMeasurement,
+    addAllergy,
+    updateAllergy,
+    verifyAllergy,
+    deleteAllergy,
+    addMedicalCondition,
+    updateMedicalCondition,
+    verifyMedicalCondition,
+    deleteMedicalCondition,
+    addMedication,
+    updateMedication,
+    verifyMedication,
+    deleteMedication,
+    addClinicalNote,
     totalUnreadMessages,
     unreadPortalNotificationsCount,
     getPatientById,

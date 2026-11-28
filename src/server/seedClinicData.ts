@@ -6,7 +6,7 @@ import { hashPassword } from './auth.ts';
 
 async function ensureSchemaTablesExist(): Promise<void> {
   const existing = await prisma.$queryRaw<Array<{ name: string }>>`
-    SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'Role' LIMIT 1
+    SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'PatientHealthProfile' LIMIT 1
   `;
   if (existing.length > 0) {
     return;

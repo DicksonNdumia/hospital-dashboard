@@ -219,6 +219,9 @@ router.post(
                 campaignAnnouncements: true,
               },
             },
+            healthProfile: {
+              create: {},
+            },
           },
         });
 

@@ -14,6 +14,7 @@ import {
   FileText,
   Bell,
   UserCircle,
+  Activity,
   X,
   LogOut,
 } from 'lucide-react';
@@ -52,6 +53,7 @@ const LAB_TECH_NAV: NavItem[] = [
 
 const PATIENT_NAV: NavItem[] = [
   { id: 'portal_dashboard', label: 'My Dashboard', icon: LayoutDashboard },
+  { id: 'portal_health', label: 'Health Profile', icon: Activity },
   { id: 'portal_appointments', label: 'Appointments', icon: CalendarDays },
   { id: 'portal_book', label: 'Book Appointment', icon: CalendarPlus },
   { id: 'portal_labs', label: 'Laboratory Reports', icon: FileText },

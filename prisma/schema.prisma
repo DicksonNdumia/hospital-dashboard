@@ -7,6 +7,37 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum BloodGroup {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  AB_POS
+  AB_NEG
+  O_POS
+  O_NEG
+  UNKNOWN
+}
+
+enum GenderIdentity {
+  FEMALE
+  MALE
+  NON_BINARY
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum RecordSource {
+  PATIENT_REPORTED
+  CLINICIAN_RECORDED
+}
+
+enum VerificationStatus {
+  PATIENT_REPORTED
+  PENDING_REVIEW
+  VERIFIED
+}
+
 model Role {
   id          String   @id @default(cuid())
   name        String   @unique // ADMIN | RECEPTIONIST | DOCTOR | LAB_TECHNICIAN | PATIENT
@@ -34,10 +65,22 @@ model User {
   auditLogs           AuditLog[]     @relation("AuditActor")
   assignedLabOrders   LabOrder[]     @relation("LabOrderTechnician")
   approvedLabOrders   LabOrder[]     @relation("LabOrderApprovedBy")
-  labResultsEntered   LabResult[]    @relation("LabResultEnteredBy")
-  labReportsUploaded  LabReport[]    @relation("LabReportUploadedBy")
-  createdAt           DateTime       @default(now())
-  updatedAt           DateTime       @updatedAt
+  labResultsEntered      LabResult[]            @relation("LabResultEnteredBy")
+  labReportsUploaded     LabReport[]            @relation("LabReportUploadedBy")
+  healthProfilesUpdated  PatientHealthProfile[] @relation("HealthProfileUpdatedBy")
+  bloodGroupsVerified    PatientHealthProfile[] @relation("BloodGroupVerifiedBy")
+  historiesVerified      PatientHealthProfile[] @relation("HistoryVerifiedBy")
+  measurementsRecorded   PatientMeasurement[]   @relation("MeasurementRecordedBy")
+  measurementsVerified   PatientMeasurement[]   @relation("MeasurementVerifiedBy")
+  allergiesCreated       PatientAllergy[]       @relation("AllergyCreatedBy")
+  allergiesVerified      PatientAllergy[]       @relation("AllergyVerifiedBy")
+  conditionsCreated      MedicalCondition[]     @relation("ConditionCreatedBy")
+  conditionsVerified     MedicalCondition[]     @relation("ConditionVerifiedBy")
+  medicationsCreated     PatientMedication[]    @relation("MedicationCreatedBy")
+  medicationsVerified    PatientMedication[]    @relation("MedicationVerifiedBy")
+  clinicalNotesAuthored  ClinicalNote[]         @relation("ClinicalNoteAuthor")
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
 
   @@index([roleId])
 }
@@ -70,10 +113,15 @@ model Doctor {
   patients       Patient[]
   appointments   Appointment[]
   visits         PatientVisit[]
-  consultations  Consultation[]
-  labOrders      LabOrder[]
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  consultations      Consultation[]
+  labOrders          LabOrder[]
+  measurements       PatientMeasurement[]
+  verifiedAllergies  PatientAllergy[]     @relation("AllergyVerifiedByDoctor")
+  verifiedConditions MedicalCondition[]   @relation("ConditionVerifiedByDoctor")
+  verifiedMedications PatientMedication[] @relation("MedicationVerifiedByDoctor")
+  clinicalNotes      ClinicalNote[]
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
 }
 
 model DoctorSchedule {
@@ -98,28 +146,40 @@ model Patient {
   name                   String
   phone                  String
   email                  String                  @unique
-  dateOfBirth            String
-  insuranceProvider      String
-  memberId               String
-  assignedDoctorId       String?
-  assignedDoctor         Doctor?                 @relation(fields: [assignedDoctorId], references: [id], onDelete: SetNull)
-  status                 String                  @default("Active") // Active | New | Follow-up | Archived
-  lastAppointment        String
-  tags                   String                  @default("[]") // JSON array string
-  notes                  String                  @default("")
-  avatarColor            String                  @default("#DCECE4")
-  archivedAt             DateTime?
-  appointments           Appointment[]
-  visits                 PatientVisit[]
-  consultations          Consultation[]
-  campaignRecipients     CampaignRecipient[]
-  conversations          Conversation[]
-  labOrders              LabOrder[]
-  labReports             LabReport[]
-  notifications          PatientNotification[]
-  notificationPreference NotificationPreference?
-  createdAt              DateTime                @default(now())
-  updatedAt              DateTime                @updatedAt
+  dateOfBirth                  String
+  genderIdentity               GenderIdentity?
+  sexAssignedAtBirth           String                  @default("")
+  residentialAddress           String                  @default("")
+  emergencyContactName         String                  @default("")
+  emergencyContactPhone        String                  @default("")
+  emergencyContactRelationship String                  @default("")
+  insuranceProvider            String
+  memberId                     String
+  assignedDoctorId             String?
+  assignedDoctor               Doctor?                 @relation(fields: [assignedDoctorId], references: [id], onDelete: SetNull)
+  status                       String                  @default("Active") // Active | New | Follow-up | Archived
+  lastAppointment              String
+  tags                         String                  @default("[]") // JSON array string
+  notes                        String                  @default("")
+  avatarColor                  String                  @default("#DCECE4")
+  archivedAt                   DateTime?
+  appointments                 Appointment[]
+  visits                       PatientVisit[]
+  consultations                Consultation[]
+  campaignRecipients           CampaignRecipient[]
+  conversations                Conversation[]
+  labOrders                    LabOrder[]
+  labReports                   LabReport[]
+  notifications                PatientNotification[]
+  notificationPreference       NotificationPreference?
+  healthProfile                PatientHealthProfile?
+  measurements                 PatientMeasurement[]
+  allergies                    PatientAllergy[]
+  medicalConditions            MedicalCondition[]
+  medications                  PatientMedication[]
+  clinicalNotes                ClinicalNote[]
+  createdAt                    DateTime                @default(now())
+  updatedAt                    DateTime                @updatedAt
 
   @@index([assignedDoctorId])
   @@index([status])
@@ -427,4 +487,156 @@ model ClinicSetting {
   defaultAppointmentDuration    Int      @default(30)
   requirePatientBookingApproval Boolean  @default(true)
   updatedAt                     DateTime @updatedAt
+}
+
+model PatientHealthProfile {
+  id                     String             @id @default(cuid())
+  patientId              String             @unique
+  patient                Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  bloodGroup             BloodGroup         @default(UNKNOWN)
+  bloodGroupSource       RecordSource       @default(PATIENT_REPORTED)
+  bloodGroupStatus       VerificationStatus @default(PATIENT_REPORTED)
+  bloodGroupVerifiedById String?
+  bloodGroupVerifiedBy   User?              @relation("BloodGroupVerifiedBy", fields: [bloodGroupVerifiedById], references: [id], onDelete: SetNull)
+  bloodGroupVerifiedAt   DateTime?
+  previousSurgeries      String             @default("")
+  familyMedicalHistory   String             @default("")
+  relevantMedicalHistory String             @default("")
+  lifestyleNotes         String             @default("")
+  historySource          RecordSource       @default(PATIENT_REPORTED)
+  historyStatus          VerificationStatus @default(PATIENT_REPORTED)
+  historyVerifiedById    String?
+  historyVerifiedBy      User?              @relation("HistoryVerifiedBy", fields: [historyVerifiedById], references: [id], onDelete: SetNull)
+  historyVerifiedAt      DateTime?
+  lastUpdatedById        String?
+  lastUpdatedBy          User?              @relation("HealthProfileUpdatedBy", fields: [lastUpdatedById], references: [id], onDelete: SetNull)
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  @@index([patientId])
+  @@index([bloodGroupStatus])
+}
+
+model PatientMeasurement {
+  id                     String             @id @default(cuid())
+  patientId              String
+  patient                Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  recordedById           String?
+  recordedBy             User?              @relation("MeasurementRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+  doctorId               String?
+  doctor                 Doctor?            @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  weightKg               Float?
+  heightCm               Float?
+  bmi                    Float?
+  bloodPressureSystolic  Int?
+  bloodPressureDiastolic Int?
+  temperatureCelsius     Float?
+  notes                  String             @default("")
+  source                 RecordSource       @default(PATIENT_REPORTED)
+  verificationStatus     VerificationStatus @default(PATIENT_REPORTED)
+  verifiedById           String?
+  verifiedBy             User?              @relation("MeasurementVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  verifiedAt             DateTime?
+  measuredAt             DateTime           @default(now())
+  createdAt              DateTime           @default(now())
+
+  @@index([patientId, measuredAt])
+  @@index([doctorId])
+  @@index([verificationStatus])
+}
+
+model PatientAllergy {
+  id                 String             @id @default(cuid())
+  patientId          String
+  patient            Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  allergen           String
+  reaction           String             @default("")
+  severity           String             @default("MODERATE") // MILD | MODERATE | SEVERE
+  notes              String             @default("")
+  source             RecordSource       @default(PATIENT_REPORTED)
+  verificationStatus VerificationStatus @default(PATIENT_REPORTED)
+  createdById        String?
+  createdBy          User?              @relation("AllergyCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  verifiedById       String?
+  verifiedBy         User?              @relation("AllergyVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  verifiedByDoctorId String?
+  verifiedByDoctor   Doctor?            @relation("AllergyVerifiedByDoctor", fields: [verifiedByDoctorId], references: [id], onDelete: SetNull)
+  verifiedAt         DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([patientId])
+  @@index([verificationStatus])
+}
+
+model MedicalCondition {
+  id                 String             @id @default(cuid())
+  patientId          String
+  patient            Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  conditionName      String
+  diagnosedDate      String             @default("")
+  status             String             @default("ACTIVE") // ACTIVE | MANAGED | RESOLVED
+  notes              String             @default("")
+  source             RecordSource       @default(PATIENT_REPORTED)
+  verificationStatus VerificationStatus @default(PATIENT_REPORTED)
+  createdById        String?
+  createdBy          User?              @relation("ConditionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  verifiedById       String?
+  verifiedBy         User?              @relation("ConditionVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  verifiedByDoctorId String?
+  verifiedByDoctor   Doctor?            @relation("ConditionVerifiedByDoctor", fields: [verifiedByDoctorId], references: [id], onDelete: SetNull)
+  verifiedAt         DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([patientId])
+  @@index([verificationStatus])
+}
+
+model PatientMedication {
+  id                 String             @id @default(cuid())
+  patientId          String
+  patient            Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  medicationName     String
+  dosage             String             @default("")
+  frequency          String             @default("")
+  prescribedBy       String             @default("")
+  startDate          String             @default("")
+  active             Boolean            @default(true)
+  notes              String             @default("")
+  source             RecordSource       @default(PATIENT_REPORTED)
+  verificationStatus VerificationStatus @default(PATIENT_REPORTED)
+  createdById        String?
+  createdBy          User?              @relation("MedicationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  verifiedById       String?
+  verifiedBy         User?              @relation("MedicationVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  verifiedByDoctorId String?
+  verifiedByDoctor   Doctor?            @relation("MedicationVerifiedByDoctor", fields: [verifiedByDoctorId], references: [id], onDelete: SetNull)
+  verifiedAt         DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([patientId])
+  @@index([verificationStatus])
+}
+
+model ClinicalNote {
+  id                 String             @id @default(cuid())
+  patientId          String
+  patient            Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId           String?
+  doctor             Doctor?            @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  authorId           String?
+  author             User?              @relation("ClinicalNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  authorName         String
+  title              String
+  noteType           String             @default("CLINICAL_VERIFICATION") // CLINICAL_VERIFICATION | DIAGNOSIS | FOLLOW_UP | GENERAL
+  content            String
+  diagnosisCode      String             @default("")
+  verificationStatus VerificationStatus @default(VERIFIED)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([patientId, createdAt])
+  @@index([doctorId])
 }

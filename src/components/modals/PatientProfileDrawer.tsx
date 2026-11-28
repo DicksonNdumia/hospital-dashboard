@@ -12,10 +12,17 @@ import {
   FlaskConical,
   KeyRound,
   Download,
+  HeartPulse,
+  ShieldCheck,
 } from 'lucide-react';
 import { useClinic } from '../../context/ClinicContext';
 import { LabPriority } from '../../types/clinic';
 import { Avatar } from '../ui/Avatar';
+import { Modal } from '../ui/Modal';
+import {
+  HealthProfileTab,
+  HealthProfileWorkspace,
+} from '../../features/health/HealthProfileWorkspace';
 
 export function PatientProfileDrawer() {
   const {
@@ -52,6 +59,10 @@ export function PatientProfileDrawer() {
   const [showPortalForm, setShowPortalForm] = useState(false);
   const [portalPassword, setPortalPassword] = useState('');
 
+  // Clinical Health Profile & Verification modal
+  const [healthModalOpen, setHealthModalOpen] = useState(false);
+  const [healthModalTab, setHealthModalTab] = useState<HealthProfileTab>('health');
+
   useEffect(() => {
     if (patient) {
       setNotesDraft(patient.notes);
@@ -61,6 +72,8 @@ export function PatientProfileDrawer() {
       setPortalPassword('');
       setLabIndication('');
       setLabTestId(labTests[0]?.id ?? '');
+      setHealthModalOpen(false);
+      setHealthModalTab('health');
     }
   }, [patient, labTests]);
 
@@ -72,6 +85,8 @@ export function PatientProfileDrawer() {
   const canManageAdminOrReception =
     authUser?.role === 'ADMIN' || authUser?.role === 'RECEPTIONIST';
   const canOrderLab =
+    authUser?.role === 'DOCTOR' || authUser?.role === 'ADMIN';
+  const canAccessHealthProfile =
     authUser?.role === 'DOCTOR' || authUser?.role === 'ADMIN';
 
   const patientAppointments = appointments
@@ -184,6 +199,61 @@ export function PatientProfileDrawer() {
               </div>
             )}
           </div>
+
+          {/* Clinical Health Profile & Verification (Doctors & Admin) */}
+          {canAccessHealthProfile && (
+            <div className="space-y-2.5 border-t border-[#E3EBE5] pt-5">
+              <div className="rounded-2xl border border-[#C5E8D4] bg-[#DDF3E6]/45 p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-[#073C35] text-[#20B875] flex items-center justify-center shrink-0">
+                      <HeartPulse className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-semibold text-[#1C302B]">
+                        Clinical Health Profile
+                      </h3>
+                      <p className="text-[11px] text-[#0B6657]">
+                        Verify blood group, allergies, vitals, & notes
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHealthModalTab('health');
+                      setHealthModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-[11px] font-medium cursor-pointer shrink-0"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    Review & Verify
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: 'health', label: 'Allergies & Conditions' },
+                      { id: 'measurements', label: 'Vitals & BMI' },
+                      { id: 'history', label: 'History & Notes' },
+                    ] as const
+                  ).map((quick) => (
+                    <button
+                      key={quick.id}
+                      type="button"
+                      onClick={() => {
+                        setHealthModalTab(quick.id);
+                        setHealthModalOpen(true);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-white border border-[#E3EBE5] hover:bg-[#EFF6F1] text-[11px] font-medium text-[#1C302B] cursor-pointer"
+                    >
+                      {quick.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Editable Clinical Notes */}
           <div className="space-y-2 border-t border-[#E3EBE5] pt-5">
@@ -488,6 +558,22 @@ export function PatientProfileDrawer() {
           </div>
         )}
       </div>
+
+      {canAccessHealthProfile && (
+        <Modal
+          open={healthModalOpen}
+          onClose={() => setHealthModalOpen(false)}
+          title={`Clinical Health Profile · ${patient.name}`}
+          subtitle={`DOB ${patient.dateOfBirth} · Verify patient-reported details, record vitals, and author clinical notes`}
+          maxWidthClass="max-w-5xl"
+        >
+          <HealthProfileWorkspace
+            patientId={patient.id}
+            mode="clinician"
+            initialTab={healthModalTab}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

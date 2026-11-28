@@ -254,6 +254,9 @@ export function AuthScreen() {
                   />
                 </div>
               </div>
+              <p className="text-[11px] text-[#0B6657] bg-[#DDF3E6]/60 border border-[#C5E8D4] rounded-xl px-3 py-2">
+                Detailed health details (blood group, allergies, medications, emergency contact) are optional now and can be completed anytime in your Health Profile after registration.
+              </p>
             </>
           )}
 

@@ -20,7 +20,10 @@ import {
   ShieldCheck,
   AlertCircle,
   Sparkles,
+  Activity,
+  HeartPulse,
 } from 'lucide-react';
+import { HealthProfileWorkspace } from '../health/HealthProfileWorkspace';
 import { useClinic } from '../../context/ClinicContext';
 import {
   Appointment,
@@ -309,6 +312,14 @@ export function PatientPortalPage() {
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             <button
               type="button"
+              onClick={() => setActiveRoute('portal_health')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 text-white text-xs font-medium cursor-pointer transition-colors"
+            >
+              <HeartPulse className="w-3.5 h-3.5" />
+              Health Profile
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveRoute('portal_labs')}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 text-white text-xs font-medium cursor-pointer transition-colors"
             >
@@ -328,6 +339,66 @@ export function PatientPortalPage() {
             </button>
           </div>
         </div>
+
+        {/* Health Profile Completion Encouragement */}
+        {(() => {
+          const completeness = portalOverview.healthProfileCompleteness;
+          const pct = completeness?.percentage ?? 0;
+          const missing = completeness?.missingFields ?? [];
+          const isComplete = pct >= 100;
+          return (
+            <Card padding="md" className={isComplete ? '' : 'border-[#C5E8D4] bg-[#DDF3E6]/35'}>
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-2 flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-[#073C35] text-[#20B875] flex items-center justify-center shrink-0">
+                      <Activity className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-semibold text-[#1C302B]">
+                        {isComplete
+                          ? 'Your Health Profile is up to date'
+                          : 'Complete your Patient Health Profile'}
+                      </h2>
+                      <p className="text-xs text-[#82918A]">
+                        {isComplete
+                          ? 'Your demographics, blood group, measurements, and medical history are ready for your care team.'
+                          : 'Help your doctor prepare before your visit by sharing your blood group, allergies, medications, and emergency contact.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 pt-1">
+                    <div className="flex-1 max-w-xs h-2 rounded-full bg-white border border-[#E3EBE5] overflow-hidden">
+                      <div
+                        className="h-full bg-[#20B875] transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="text-xs font-semibold text-[#073C35] tabular-nums">
+                      {pct}% complete
+                    </span>
+                  </div>
+
+                  {!isComplete && missing.length > 0 && (
+                    <p className="text-[11px] text-[#0B6657]">
+                      Recommended next: {missing.join(' · ')}
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveRoute('portal_health')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium cursor-pointer shrink-0 self-start md:self-auto"
+                >
+                  <HeartPulse className="w-3.5 h-3.5" />
+                  {isComplete ? 'View Health Profile' : 'Complete Health Profile'}
+                </button>
+              </div>
+            </Card>
+          );
+        })()}
 
         {/* Summary KPI Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -1733,12 +1804,44 @@ export function PatientPortalPage() {
     );
   }
 
-  // 6. PATIENT PROFILE & ACCOUNT PREFERENCES
+  // 6. PATIENT HEALTH PROFILE & MEDICAL INFORMATION
+  if (activeRoute === 'portal_health') {
+    return (
+      <div className="space-y-5 max-w-5xl">
+        <PageHeader
+          title="Health Profile & Medical Records"
+          subtitle="Manage your personal demographics, blood group, allergies, medications, physical measurements, and medical history"
+          actions={
+            <button
+              type="button"
+              onClick={() => setActiveRoute('portal_dashboard')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E3EBE5] bg-white hover:bg-[#EFF6F1] text-xs font-medium text-[#1C302B] cursor-pointer"
+            >
+              Back to Dashboard
+            </button>
+          }
+        />
+        <HealthProfileWorkspace patientId={patient.id} mode="patient" />
+      </div>
+    );
+  }
+
+  // 7. PATIENT PROFILE & ACCOUNT PREFERENCES
   return (
     <div className="space-y-5 max-w-4xl">
       <PageHeader
         title="My Profile & Notification Preferences"
         subtitle="Manage your contact details, insurance coverage, and in-app alert settings"
+        actions={
+          <button
+            type="button"
+            onClick={() => setActiveRoute('portal_health')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium cursor-pointer"
+          >
+            <HeartPulse className="w-3.5 h-3.5" />
+            Open Health Profile
+          </button>
+        }
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
