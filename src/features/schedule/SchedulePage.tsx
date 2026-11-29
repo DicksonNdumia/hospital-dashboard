@@ -73,7 +73,7 @@ export function SchedulePage() {
 
   const weekStart = startOfWeek(cursorDate, { weekStartsOn: 1 });
   const weekDays = useMemo(
-    () => Array.from({ length: 6 }, (_, i) => addDays(weekStart, i)),
+    () => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
     [weekStart]
   );
 
@@ -98,7 +98,7 @@ export function SchedulePage() {
       selectedDoctorId === 'all'
         ? doctors.filter((d) => d.availableToday)
         : doctors.filter((d) => d.id === selectedDoctorId);
-    return activeDocs.reduce((sum, d) => sum + d.dailyCapacity * 5, 0) || 40;
+    return activeDocs.reduce((sum, d) => sum + d.dailyCapacity * 7, 0) || 40;
   }, [doctors, selectedDoctorId]);
 
   const bookedPct = Math.min(
@@ -139,7 +139,7 @@ export function SchedulePage() {
     view === 'day'
       ? format(cursorDate, 'EEEE, d MMM yyyy')
       : view === 'week'
-      ? `${format(weekDays[0], 'd MMM')} – ${format(weekDays[5], 'd MMM yyyy')}`
+      ? `${format(weekDays[0], 'd MMM')} – ${format(weekDays[6], 'd MMM yyyy')}`
       : format(cursorDate, 'MMMM yyyy');
 
   const renderAptChip = (apt: Appointment, compact = false) => {
@@ -338,7 +338,7 @@ export function SchedulePage() {
       {/* Calendar Views */}
       {view === 'week' && (
         <Card className="overflow-x-auto">
-          <div className="min-w-[820px] grid grid-cols-6 divide-x divide-[#E3EBE5]">
+          <div className="min-w-[960px] grid grid-cols-7 divide-x divide-[#E3EBE5]">
             {weekDays.map((day) => {
               const dayStr = format(day, 'yyyy-MM-dd');
               const isToday = dayStr === todayStr;

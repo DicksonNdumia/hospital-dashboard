@@ -1,18 +1,42 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { PrismaClient } from '@prisma/client';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const defaultDbPath = path.resolve(__dirname, '../../prisma/clinic.db');
-const defaultDbUrl = `file:${defaultDbPath}`;
+function resolvePostgresUrl(): string {
+  const raw = (process.env.DATABASE_URL ?? '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .trim();
 
-const rawEnvUrl = process.env.DATABASE_URL?.trim();
-const resolvedDbUrl =
-  rawEnvUrl && rawEnvUrl.startsWith('file:') && rawEnvUrl !== 'file:./clinic.db'
-    ? rawEnvUrl
-    : defaultDbUrl;
+  if (!raw || !/^postgres(ql)?:\/\//i.test(raw)) {
+    throw new Error(
+      'DATABASE_URL must be set to a valid PostgreSQL/Neon connection string (postgresql://...).'
+    );
+  }
 
+  try {
+    const parsed = new URL(raw);
+    if (parsed.hostname.includes('-pooler.') && !parsed.searchParams.has('pgbouncer')) {
+      parsed.searchParams.set('pgbouncer', 'true');
+    }
+    return parsed.toString();
+  } catch {
+    return raw;
+  }
+}
+
+export function getDirectMigrationUrl(connectionUrl: string): string {
+  try {
+    const parsed = new URL(connectionUrl);
+    if (parsed.hostname.includes('-pooler.')) {
+      parsed.hostname = parsed.hostname.replace('-pooler.', '.');
+    }
+    parsed.searchParams.delete('pgbouncer');
+    return parsed.toString();
+  } catch {
+    return connectionUrl;
+  }
+}
+
+const resolvedDbUrl = resolvePostgresUrl();
 process.env.DATABASE_URL = resolvedDbUrl;
 
 declare global {

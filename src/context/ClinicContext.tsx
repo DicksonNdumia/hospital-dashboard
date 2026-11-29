@@ -96,7 +96,7 @@ const DEFAULT_SETTINGS: ClinicSettings = {
   address: '410 Northfield Avenue, Suite 200',
   phone: '+1 (555) 200-4800',
   email: 'reception@northfieldclinic.org',
-  openingHours: 'Mon-Fri 8:00 AM - 6:00 PM | Sat 9:00 AM - 1:00 PM',
+  openingHours: 'Mon-Sun 8:00 AM - 6:00 PM',
   autoReminder24h: true,
   autoReminder2h: true,
   includeParkingNote: true,

@@ -61,8 +61,6 @@ export async function validateSchedulingRules(params: {
     if (startMin < schedStart || endMin > schedEnd) {
       return `${doctor.name} is available ${daySchedule.startTime}–${daySchedule.endTime} on that day.`;
     }
-  } else if (dayOfWeek === 0) {
-    return `${doctor.name} is not scheduled to work on Sundays.`;
   }
 
   // Check doctor overlapping active appointments
@@ -144,9 +142,6 @@ export async function getAvailableDoctorSlots(params: {
 
   if (daySchedule && !daySchedule.isActive) {
     return { availableSlots: [], reason: `${doctor.name} is not scheduled on this day.` };
-  }
-  if (!daySchedule && dayOfWeek === 0) {
-    return { availableSlots: [], reason: 'Clinic is closed on Sundays.' };
   }
 
   const schedStart = daySchedule ? timeToMinutes(daySchedule.startTime) : 8 * 60 + 30;

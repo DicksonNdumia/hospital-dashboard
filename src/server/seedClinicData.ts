@@ -1,12 +1,16 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { prisma } from './db.ts';
+import { prisma, getDirectMigrationUrl } from './db.ts';
 import { hashPassword } from './auth.ts';
 
 async function ensureSchemaTablesExist(): Promise<void> {
-  const existing = await prisma.$queryRaw<Array<{ name: string }>>`
-    SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'PatientFeedback' LIMIT 1
+  const existing = await prisma.$queryRaw<Array<{ table_name: string }>>`
+    SELECT table_name
+    FROM information_schema.tables
+    WHERE table_schema = 'public'
+      AND table_name = 'PatientFeedback'
+    LIMIT 1
   `;
   if (existing.length > 0) {
     return;
@@ -16,14 +20,26 @@ async function ensureSchemaTablesExist(): Promise<void> {
   const cmd = fs.existsSync(localPrismaBin) ? localPrismaBin : 'npx';
   const args =
     cmd === 'npx'
-      ? ['prisma', 'db', 'push', '--skip-generate']
-      : ['db', 'push', '--skip-generate'];
+      ? ['prisma', 'db', 'push', '--skip-generate', '--accept-data-loss']
+      : ['db', 'push', '--skip-generate', '--accept-data-loss'];
 
-  execFileSync(cmd, args, {
-    cwd: process.cwd(),
-    env: process.env,
-    stdio: 'pipe',
-  });
+  const directUrl = getDirectMigrationUrl(process.env.DATABASE_URL ?? '');
+  try {
+    execFileSync(cmd, args, {
+      cwd: process.cwd(),
+      env: { ...process.env, DATABASE_URL: directUrl },
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 45000,
+    });
+  } catch (err: unknown) {
+    const execErr = err as { message?: string; stderr?: Buffer | string; stdout?: Buffer | string };
+    const stderrText = execErr.stderr ? String(execErr.stderr) : '';
+    const stdoutText = execErr.stdout ? String(execErr.stdout) : '';
+    console.error('[db] prisma db push failed:', execErr.message || 'Unknown error');
+    if (stdoutText) console.error('[db] stdout:', stdoutText);
+    if (stderrText) console.error('[db] stderr:', stderrText);
+    throw err;
+  }
 }
 
 export const DEFAULT_ADMIN_PROFILE = {
@@ -191,7 +207,7 @@ export async function ensureSeeded(): Promise<void> {
       address: '410 Northfield Avenue, Suite 200',
       phone: '+1 (555) 200-4800',
       email: 'reception@northfieldclinic.org',
-      openingHours: 'Mon-Fri 8:00 AM - 6:00 PM | Sat 9:00 AM - 1:00 PM',
+      openingHours: 'Mon-Sun 8:00 AM - 6:00 PM',
       autoReminder24h: true,
       autoReminder2h: true,
       includeParkingNote: true,

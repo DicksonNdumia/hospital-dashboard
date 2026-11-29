@@ -4,7 +4,7 @@ import { prisma } from '../db.ts';
 import { type AuthenticatedRequest, requireAuth, requireRole } from '../auth.ts';
 import { writeAuditLog } from '../audit.ts';
 
-const STAFF_ROLES = ['ADMIN', 'RECEPTIONIST', 'DOCTOR', 'LAB_TECHNICIAN'] as const;
+const STAFF_ROLES = ['ADMIN', 'RECEPTIONIST', 'DOCTOR', 'LAB_TECHNICIAN', 'PHARMACIST'] as const;
 
 const router = Router();
 

@@ -61,7 +61,7 @@ export function SettingsPage() {
   }, [settings]);
 
   const openWorkingHours = (doc: Doctor) => {
-    const base = [1, 2, 3, 4, 5, 6].map((dayOfWeek) => {
+    const base = [1, 2, 3, 4, 5, 6, 0].map((dayOfWeek) => {
       const found = doc.schedules?.find((s) => s.dayOfWeek === dayOfWeek);
       return {
         dayOfWeek,

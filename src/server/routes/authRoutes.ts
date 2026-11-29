@@ -438,7 +438,7 @@ router.post(
                 availableToday: true,
                 dailyCapacity: 10,
                 schedules: {
-                  create: [1, 2, 3, 4, 5].map((dayOfWeek) => ({
+                  create: [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
                     dayOfWeek,
                     startTime: '08:30',
                     endTime: '17:00',
