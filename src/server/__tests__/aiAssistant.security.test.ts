@@ -902,7 +902,7 @@ describe('CareFlow AI Appointment Assistant Security & Integration Suite', () =>
           },
           'pat-a'
         ),
-      /not scheduled to work/i
+      /not scheduled (on this|to work on that) day/i
     );
 
     // Mismatched specialty doctor for specialty-dermatology

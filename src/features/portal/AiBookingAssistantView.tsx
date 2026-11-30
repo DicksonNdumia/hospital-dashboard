@@ -15,6 +15,7 @@ import {
   User,
 } from 'lucide-react';
 import { useClinic } from '../../context/ClinicContext';
+import { ApiError } from '../../lib/api';
 import type {
   AssistantBookedAppointment,
   AssistantPendingBooking,
@@ -113,7 +114,9 @@ export function AiBookingAssistantView() {
       setMessages((prev) => [...prev, assistantEntry]);
     } catch (err) {
       const msg =
-        err instanceof Error
+        err instanceof ApiError && err.status === 504
+          ? 'The AI booking assistant took too long to respond. Please try sending a shorter message or try again.'
+          : err instanceof Error
           ? err.message
           : 'Unable to reach the AI booking assistant right now.';
       setErrorMessage(msg);
