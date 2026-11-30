@@ -91,10 +91,6 @@ export const AI_BOOKING_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
     name: 'get_clinic_services',
     description:
       'Retrieve available public clinic appointment services with IDs, names, descriptions, and availability status.',
-    parameters: {
-      type: Type.OBJECT,
-      properties: {},
-    },
   },
   {
     name: 'get_available_doctors',
@@ -145,10 +141,6 @@ export const AI_BOOKING_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
     name: 'get_booking_rules',
     description:
       'Retrieve clinic booking policies, cancellation policies, rescheduling rules, standard appointment duration, and public operating hours.',
-    parameters: {
-      type: Type.OBJECT,
-      properties: {},
-    },
   },
   {
     name: 'book_appointment',
@@ -280,6 +272,40 @@ function getSharedGeminiClient(apiKey: string): GoogleGenAI {
   return client;
 }
 
+function sanitizeErrorMessage(raw: unknown): string {
+  const msg = typeof raw === 'string' ? raw : '';
+  return msg.replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_KEY]').slice(0, 180);
+}
+
+function isTransientUpstreamFailure(status: number | undefined, error: unknown): boolean {
+  if (status === 500 || status === 502 || status === 503 || status === 504) {
+    return true;
+  }
+  const errObj = error as { name?: string; code?: string };
+  if (status === undefined && (errObj?.name === 'TypeError' || errObj?.code === 'ECONNRESET' || errObj?.code === 'ETIMEDOUT')) {
+    return true;
+  }
+  return false;
+}
+
+function sleepWithSignal(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new AssistantTimeoutError('The AI booking assistant took too long to respond. Please try again.'));
+      return;
+    }
+    const t = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(t);
+      reject(new AssistantTimeoutError('The AI booking assistant took too long to respond. Please try again.'));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 function createDefaultGeminiGenerator(): GeminiGenerateContentFn {
   return async (params) => {
     const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -316,17 +342,49 @@ function createDefaultGeminiGenerator(): GeminiGenerateContentFn {
         }, PER_CALL_TIMEOUT_MS);
       });
 
-      return await Promise.race([
-        ai.models.generateContent({
-          model: params.model,
-          contents: params.contents,
-          config: {
-            ...params.config,
-            abortSignal: controller.signal,
-          },
-        }),
-        timeoutPromise,
-      ]);
+      const maxAttempts = 3;
+      let lastError: unknown;
+
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        try {
+          return await Promise.race([
+            ai.models.generateContent({
+              model: params.model,
+              contents: params.contents,
+              config: {
+                ...params.config,
+                abortSignal: controller.signal,
+              },
+            }),
+            timeoutPromise,
+          ]);
+        } catch (err) {
+          lastError = err;
+          if (
+            err instanceof AssistantTimeoutError ||
+            err instanceof AssistantConfigError ||
+            controller.signal.aborted ||
+            externalSignal?.aborted
+          ) {
+            throw err;
+          }
+          const errObj = err as { status?: number; cause?: { status?: number } };
+          const status =
+            typeof errObj?.status === 'number'
+              ? errObj.status
+              : typeof errObj?.cause?.status === 'number'
+              ? errObj.cause.status
+              : undefined;
+
+          if (attempt < maxAttempts - 1 && isTransientUpstreamFailure(status, err)) {
+            await sleepWithSignal(400 * Math.pow(2, attempt), controller.signal);
+            continue;
+          }
+          throw err;
+        }
+      }
+
+      throw lastError;
     } catch (error) {
       if (error instanceof AssistantTimeoutError || error instanceof AssistantConfigError) {
         throw error;
@@ -336,19 +394,41 @@ function createDefaultGeminiGenerator(): GeminiGenerateContentFn {
           'The AI booking assistant took too long to respond. Please try again.'
         );
       }
-      const errObj = error as { status?: number; name?: string };
-      const status = typeof errObj?.status === 'number' ? errObj.status : 502;
-      console.error('Gemini API request failed:', status, errObj?.name ?? 'UpstreamError');
+      const errObj = error as { status?: number; name?: string; message?: string; cause?: { status?: number } };
+      const status =
+        typeof errObj?.status === 'number'
+          ? errObj.status
+          : typeof errObj?.cause?.status === 'number'
+          ? errObj.cause.status
+          : 502;
+      console.error(
+        'Gemini API request failed:',
+        status,
+        errObj?.name ?? 'UpstreamError',
+        sanitizeErrorMessage(errObj?.message)
+      );
       if (status === 400 || status === 403) {
         throw new AssistantUpstreamError(
           'Gemini API rejected the request. Please verify GEMINI_API_KEY in Settings > Secrets.',
           503
         );
       }
+      if (status === 404) {
+        throw new AssistantUpstreamError(
+          'The configured Gemini model was not found or is currently unavailable. Please try again.',
+          502
+        );
+      }
       if (status === 429) {
         throw new AssistantUpstreamError(
           'AI service is temporarily busy. Please wait a moment and try again.',
           429
+        );
+      }
+      if (status === 503) {
+        throw new AssistantUpstreamError(
+          'The AI booking service is temporarily busy. Please try again in a moment.',
+          503
         );
       }
       throw new AssistantUpstreamError(

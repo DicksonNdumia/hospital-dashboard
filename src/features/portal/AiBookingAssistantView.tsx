@@ -116,6 +116,8 @@ export function AiBookingAssistantView() {
       const msg =
         err instanceof ApiError && err.status === 504
           ? 'The AI booking assistant took too long to respond. Please try sending a shorter message or try again.'
+          : err instanceof ApiError && (err.status === 502 || err.status === 503) && err.message.startsWith('Request failed')
+          ? 'Unable to reach the AI booking assistant right now. Please try again or use Step-by-Step Booking.'
           : err instanceof Error
           ? err.message
           : 'Unable to reach the AI booking assistant right now.';
@@ -517,18 +519,27 @@ export function AiBookingAssistantView() {
 
         {/* Inline Error Banner */}
         {errorMessage && (
-          <div className="border-t border-[#F4C7C5] bg-[#FCE6E5] px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-[#8C1D18]">
-            <span className="flex items-center gap-2">
+          <div className="border-t border-[#F4C7C5] bg-[#FCE6E5] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#8C1D18]">
+            <span className="flex items-center gap-2 min-w-0">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              {errorMessage}
+              <span>{errorMessage}</span>
             </span>
-            <button
-              type="button"
-              onClick={() => setErrorMessage(null)}
-              className="text-xs font-semibold underline cursor-pointer shrink-0"
-            >
-              Dismiss
-            </button>
+            <div className="flex items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveRoute('portal_book')}
+                className="text-xs font-semibold underline cursor-pointer"
+              >
+                Use Step-by-Step Booking
+              </button>
+              <button
+                type="button"
+                onClick={() => setErrorMessage(null)}
+                className="text-xs font-medium opacity-80 hover:opacity-100 cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
 
