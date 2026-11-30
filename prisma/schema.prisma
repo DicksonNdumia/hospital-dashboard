@@ -214,7 +214,7 @@ model Appointment {
   durationMinutes Int           @default(30)
   category        String
   status          String        @default("SCHEDULED") // SCHEDULED | CONFIRMED | CANCELLED | COMPLETED | NO_SHOW
-  bookingSource   String        @default("STAFF") // STAFF | PATIENT_PORTAL
+  bookingSource   String        @default("STAFF") // STAFF | PATIENT_PORTAL | AI_ASSISTED
   notes           String?
   remindedAt      String?
   createdById     String?

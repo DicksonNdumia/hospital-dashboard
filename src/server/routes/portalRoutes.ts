@@ -512,21 +512,26 @@ router.post(
       const requireApproval = settings?.requirePatientBookingApproval ?? true;
       const targetStatus = requireApproval ? 'SCHEDULED' : 'CONFIRMED';
 
-      const conflict = await validateSchedulingRules({
-        doctorId: parsed.data.doctorId,
-        patientId,
-        date: parsed.data.date,
-        time: parsed.data.time,
-        durationMinutes: parsed.data.durationMinutes,
-        status: targetStatus,
-      });
-
-      if (conflict) {
-        res.status(409).json({ error: conflict });
-        return;
-      }
-
       const appointment = await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${parsed.data.doctorId}:${parsed.data.date}`}))`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`patient:${patientId}:${parsed.data.date}`}))`;
+
+        const conflict = await validateSchedulingRules(
+          {
+            doctorId: parsed.data.doctorId,
+            patientId,
+            date: parsed.data.date,
+            time: parsed.data.time,
+            durationMinutes: parsed.data.durationMinutes,
+            status: targetStatus,
+          },
+          tx
+        );
+
+        if (conflict) {
+          throw Object.assign(new Error(conflict), { statusCode: 409 });
+        }
+
         const created = await tx.appointment.create({
           data: {
             patientId,
@@ -588,6 +593,11 @@ router.post(
 
       res.status(201).json({ appointment });
     } catch (error) {
+      const errWithCode = error as { statusCode?: number; message?: string };
+      if (errWithCode?.statusCode === 409) {
+        res.status(409).json({ error: errWithCode.message || 'Slot conflict' });
+        return;
+      }
       console.error('Portal booking error:', error);
       res.status(500).json({ error: 'Failed to submit appointment booking' });
     }

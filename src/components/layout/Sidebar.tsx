@@ -26,6 +26,7 @@ import {
   Boxes,
   X,
   LogOut,
+  Bot,
 } from 'lucide-react';
 import { NavRoute, StaffRole } from '../../types/clinic';
 import { useClinic } from '../../context/ClinicContext';
@@ -107,6 +108,7 @@ const PATIENT_NAV: NavItem[] = [
   { id: 'portal_health', label: 'Health Profile', icon: Activity },
   { id: 'portal_appointments', label: 'Appointments', icon: CalendarDays },
   { id: 'portal_book', label: 'Book Appointment', icon: CalendarPlus },
+  { id: 'portal_assistant', label: 'AI Booking Assistant', icon: Bot },
   { id: 'portal_queue', label: 'Queue Status', icon: ListOrdered },
   { id: 'portal_labs', label: 'Laboratory Reports', icon: FileText },
   { id: 'portal_prescriptions', label: 'Prescriptions', icon: Pill },

@@ -1,5 +1,8 @@
 import { format } from 'date-fns';
+import type { Prisma } from '@prisma/client';
 import { prisma } from './db.ts';
+
+type DbClient = Prisma.TransactionClient | typeof prisma;
 
 export function timeToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
@@ -23,19 +26,22 @@ export function intervalsOverlap(
   return startA < endB && startB < endA;
 }
 
-export async function validateSchedulingRules(params: {
-  excludeAppointmentId?: string;
-  doctorId: string;
-  patientId: string;
-  date: string;
-  time: string;
-  durationMinutes: number;
-  status: string;
-}): Promise<string | null> {
+export async function validateSchedulingRules(
+  params: {
+    excludeAppointmentId?: string;
+    doctorId: string;
+    patientId: string;
+    date: string;
+    time: string;
+    durationMinutes: number;
+    status: string;
+  },
+  db: DbClient = prisma
+): Promise<string | null> {
   // Cancelled appointments do not occupy slots
   if (params.status === 'CANCELLED') return null;
 
-  const doctor = await prisma.doctor.findUnique({
+  const doctor = await db.doctor.findUnique({
     where: { id: params.doctorId },
     include: { schedules: true },
   });
@@ -64,7 +70,7 @@ export async function validateSchedulingRules(params: {
   }
 
   // Check doctor overlapping active appointments
-  const doctorSameDay = await prisma.appointment.findMany({
+  const doctorSameDay = await db.appointment.findMany({
     where: {
       doctorId: params.doctorId,
       date: params.date,
@@ -89,7 +95,7 @@ export async function validateSchedulingRules(params: {
   }
 
   // Check patient overlapping active appointments
-  const patientSameDay = await prisma.appointment.findMany({
+  const patientSameDay = await db.appointment.findMany({
     where: {
       patientId: params.patientId,
       date: params.date,
@@ -116,14 +122,17 @@ export async function validateSchedulingRules(params: {
   return null;
 }
 
-export async function getAvailableDoctorSlots(params: {
-  doctorId: string;
-  patientId?: string;
-  date: string;
-  durationMinutes?: number;
-}): Promise<{ availableSlots: string[]; reason?: string }> {
+export async function getAvailableDoctorSlots(
+  params: {
+    doctorId: string;
+    patientId?: string;
+    date: string;
+    durationMinutes?: number;
+  },
+  db: DbClient = prisma
+): Promise<{ availableSlots: string[]; reason?: string }> {
   const duration = params.durationMinutes ?? 30;
-  const doctor = await prisma.doctor.findUnique({
+  const doctor = await db.doctor.findUnique({
     where: { id: params.doctorId },
     include: { schedules: true },
   });
@@ -148,7 +157,7 @@ export async function getAvailableDoctorSlots(params: {
   const schedEnd = daySchedule ? timeToMinutes(daySchedule.endTime) : 17 * 60;
 
   const [doctorBookings, patientBookings] = await Promise.all([
-    prisma.appointment.findMany({
+    db.appointment.findMany({
       where: {
         doctorId: params.doctorId,
         date: params.date,
@@ -157,7 +166,7 @@ export async function getAvailableDoctorSlots(params: {
       select: { time: true, durationMinutes: true },
     }),
     params.patientId
-      ? prisma.appointment.findMany({
+      ? db.appointment.findMany({
           where: {
             patientId: params.patientId,
             date: params.date,

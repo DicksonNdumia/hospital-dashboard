@@ -308,6 +308,11 @@ export function AppointmentsPage() {
 
                       <td className="py-3 px-4 text-[#82918A] whitespace-nowrap">
                         {apt.category} · <span className="tabular-nums">{apt.durationMinutes}m</span>
+                        {apt.bookingSource === 'AI_ASSISTED' && (
+                          <span className="ml-1.5 text-[10px] font-medium text-[#0B6657]">
+                            · AI Assisted
+                          </span>
+                        )}
                       </td>
 
                       <td className="py-3 px-4 whitespace-nowrap">

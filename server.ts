@@ -18,6 +18,7 @@ import pharmacyRoutes from './src/server/routes/pharmacyRoutes.ts';
 import queueRoutes from './src/server/routes/queueRoutes.ts';
 import certificateRoutes from './src/server/routes/certificateRoutes.ts';
 import feedbackRoutes from './src/server/routes/feedbackRoutes.ts';
+import assistantRoutes from './src/server/routes/assistantRoutes.ts';
 import { ensureSeeded } from './src/server/seedClinicData.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -46,6 +47,7 @@ async function startServer() {
   app.use('/api/campaigns', campaignRoutes);
   app.use('/api/conversations', messageRoutes);
   app.use('/api/lab', labRoutes);
+  app.use('/api/portal/assistant', assistantRoutes);
   app.use('/api/portal', portalRoutes);
   app.use('/api/health-profiles', healthProfileRoutes);
   app.use('/api/pharmacy', pharmacyRoutes);

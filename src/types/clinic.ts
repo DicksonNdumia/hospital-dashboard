@@ -24,6 +24,7 @@ export type NavRoute =
   | 'portal_health'
   | 'portal_appointments'
   | 'portal_book'
+  | 'portal_assistant'
   | 'portal_queue'
   | 'portal_labs'
   | 'portal_prescriptions'
@@ -1068,5 +1069,57 @@ export interface ToastItem {
   description?: string;
   variant?: 'success' | 'info' | 'warning' | 'error';
 }
+
+export interface AssistantSlotOffer {
+  doctorId: string;
+  doctorName: string;
+  specialty: string;
+  date: string;
+  durationMinutes: number;
+  slots: string[];
+  reason?: string;
+}
+
+export interface AssistantPendingBooking {
+  confirmationToken: string;
+  serviceId: string;
+  serviceName: string;
+  doctorId: string;
+  doctorName: string;
+  specialty: string;
+  date: string;
+  time: string;
+  durationMinutes: number;
+  requiresClinicApproval: boolean;
+  preferencesNote?: string;
+}
+
+export interface AssistantBookedAppointment {
+  id: string;
+  service: string;
+  doctorName: string;
+  doctorSpecialty: string;
+  date: string;
+  time: string;
+  durationMinutes: number;
+  status: string;
+  bookingSource: string;
+  requiresClinicApproval: boolean;
+}
+
+export interface AssistantChatResponse {
+  conversationId: string;
+  reply: string;
+  offeredSlots: AssistantSlotOffer[];
+  pendingBooking: AssistantPendingBooking | null;
+  bookedAppointment: AssistantBookedAppointment | null;
+}
+
+export interface AssistantConfirmResponse {
+  conversationId: string;
+  appointment: AssistantBookedAppointment;
+  confirmationMessage: string;
+}
+
 
 

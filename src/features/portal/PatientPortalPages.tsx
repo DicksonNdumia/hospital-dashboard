@@ -27,7 +27,9 @@ import {
   ListOrdered,
   Star,
   Edit3,
+  Bot,
 } from 'lucide-react';
+import { AiBookingAssistantView } from './AiBookingAssistantView';
 import { HealthProfileWorkspace } from '../health/HealthProfileWorkspace';
 import { useClinic } from '../../context/ClinicContext';
 import {
@@ -267,6 +269,10 @@ export function PatientPortalPage() {
     [portalOverview]
   );
 
+  if (activeRoute === 'portal_assistant') {
+    return <AiBookingAssistantView />;
+  }
+
   if (!portalOverview) {
     return (
       <Card padding="lg" className="text-center text-xs text-[#82918A]">
@@ -334,6 +340,14 @@ export function PatientPortalPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setActiveRoute('portal_assistant')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 text-white text-xs font-medium cursor-pointer transition-colors"
+            >
+              <Bot className="w-3.5 h-3.5" />
+              AI Assistant
+            </button>
             <button
               type="button"
               onClick={() => setActiveRoute('portal_health')}
@@ -698,14 +712,24 @@ export function PatientPortalPage() {
           title="Book Appointment"
           subtitle="Follow the 6-step scheduling flow with real-time doctor slot validation"
           actions={
-            <button
-              type="button"
-              onClick={() => setActiveRoute('portal_appointments')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E3EBE5] bg-white hover:bg-[#EFF6F1] text-xs font-medium text-[#1C302B] cursor-pointer"
-            >
-              <CalendarDays className="w-3.5 h-3.5 text-[#0B6657]" />
-              My Appointments ({upcomingAppointments.length})
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveRoute('portal_assistant')}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E3EBE5] bg-white hover:bg-[#EFF6F1] text-xs font-medium text-[#1C302B] cursor-pointer"
+              >
+                <Bot className="w-3.5 h-3.5 text-[#0B6657]" />
+                AI Booking Assistant
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveRoute('portal_appointments')}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E3EBE5] bg-white hover:bg-[#EFF6F1] text-xs font-medium text-[#1C302B] cursor-pointer"
+              >
+                <CalendarDays className="w-3.5 h-3.5 text-[#0B6657]" />
+                My Appointments ({upcomingAppointments.length})
+              </button>
+            </div>
           }
         />
 
@@ -1095,17 +1119,27 @@ export function PatientPortalPage() {
           title="My Appointments"
           subtitle="Track upcoming clinic visits, reschedule open slots, or review visit history"
           actions={
-            <button
-              type="button"
-              onClick={() => {
-                resetBookingWizard();
-                setActiveRoute('portal_book');
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium cursor-pointer"
-            >
-              <CalendarPlus className="w-3.5 h-3.5" />
-              Book appointment
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveRoute('portal_assistant')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E3EBE5] bg-white hover:bg-[#EFF6F1] text-xs font-medium text-[#1C302B] cursor-pointer"
+              >
+                <Bot className="w-3.5 h-3.5 text-[#0B6657]" />
+                AI Assistant
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetBookingWizard();
+                  setActiveRoute('portal_book');
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C35] hover:bg-[#0B6657] text-white text-xs font-medium cursor-pointer"
+              >
+                <CalendarPlus className="w-3.5 h-3.5" />
+                Book appointment
+              </button>
+            </div>
           }
         />
 
@@ -1181,6 +1215,7 @@ export function PatientPortalPage() {
                       <p className="text-[#82918A] truncate">
                         {apt.category} · {apt.doctor?.name ?? 'Doctor'}
                         {apt.doctor?.room ? ` (${apt.doctor.room})` : ''}
+                        {apt.bookingSource === 'AI_ASSISTED' ? ' · AI Assisted' : ''}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

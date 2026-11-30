@@ -9,6 +9,8 @@ import React, {
 import {
   Appointment,
   AppointmentStatus,
+  AssistantChatResponse,
+  AssistantConfirmResponse,
   AuditLogEntry,
   AuthUser,
   BloodGroup,
@@ -319,6 +321,16 @@ interface ClinicContextValue {
   }) => Promise<void>;
   markNotificationRead: (notificationId: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
+  sendAssistantMessage: (params: {
+    message: string;
+    conversationId?: string;
+  }) => Promise<AssistantChatResponse>;
+  confirmAssistantBooking: (params: {
+    conversationId: string;
+    confirmationToken: string;
+    preferencesNote?: string;
+  }) => Promise<AssistantConfirmResponse>;
+  resetAssistantConversation: (conversationId?: string) => Promise<void>;
 
   // Patient Health Profile operations
   fetchHealthProfile: (patientId: string) => Promise<HealthProfileBundle>;
@@ -3005,6 +3017,50 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
     [addToast, refreshAllData]
   );
 
+  const sendAssistantMessage = useCallback(
+    async (params: { message: string; conversationId?: string }) => {
+      const res = await apiRequest<AssistantChatResponse>('/api/portal/assistant/chat', {
+        method: 'POST',
+        body: JSON.stringify(params),
+      });
+      if (res.bookedAppointment) {
+        await refreshAllData();
+      }
+      return res;
+    },
+    [refreshAllData]
+  );
+
+  const confirmAssistantBooking = useCallback(
+    async (params: {
+      conversationId: string;
+      confirmationToken: string;
+      preferencesNote?: string;
+    }) => {
+      const res = await apiRequest<AssistantConfirmResponse>('/api/portal/assistant/confirm', {
+        method: 'POST',
+        body: JSON.stringify(params),
+      });
+      addToast({
+        title: res.appointment.requiresClinicApproval
+          ? 'Appointment request submitted'
+          : 'Appointment confirmed',
+        description: `${res.appointment.date} at ${res.appointment.time} with ${res.appointment.doctorName}`,
+        variant: 'success',
+      });
+      await refreshAllData();
+      return res;
+    },
+    [addToast, refreshAllData]
+  );
+
+  const resetAssistantConversation = useCallback(async (conversationId?: string) => {
+    await apiRequest('/api/portal/assistant/reset', {
+      method: 'POST',
+      body: JSON.stringify(conversationId ? { conversationId } : {}),
+    }).catch(() => undefined);
+  }, []);
+
   const totalUnreadMessages = useMemo(
     () => conversations.reduce((acc, c) => acc + c.unreadCount, 0),
     [conversations]
@@ -3091,6 +3147,9 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
     updatePortalProfile,
     markNotificationRead,
     markAllNotificationsRead,
+    sendAssistantMessage,
+    confirmAssistantBooking,
+    resetAssistantConversation,
     fetchHealthProfile,
     updatePersonalHealthProfile,
     updateClinicalHealthInfo,
